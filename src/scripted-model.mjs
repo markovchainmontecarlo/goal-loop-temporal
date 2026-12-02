@@ -3,12 +3,25 @@
  * report submission and Temporal loop all run without paid inference. Only the model's choices are scripted. */
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+
+/** The credential-free account route. On an account profile the runtime removes API keys and base-URL overrides from the adapter's
+ * environment, so the disposable HOME's Claude user settings point Claude Code at the scripted model, and a placeholder subscription
+ * token gives the session an account identity. That identity is what lets assessor sessions continue, as they do by default.
+ * Returns the environment variables to apply to the Worker process. */
+export function scriptedAccount(home,url){
+ mkdirSync(join(home,'.claude'),{recursive:true});
+ writeFileSync(join(home,'.claude','settings.json'),JSON.stringify({env:{ANTHROPIC_BASE_URL:url}},null,2)+'\n');
+ return {HOME:home,CLAUDE_CODE_OAUTH_TOKEN:'scripted-local-only',CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1'};
+}
 
 const ROLE_MARKERS={assess:'You are the independent assessment agent for one turn of a durable goal workflow.',work:'Work toward the confirmed goal within the user\'s explicit constraints and execution limits.'};
 const text=content=>typeof content==='string'?content:(content??[]).map(block=>block.type==='text'?block.text:'').join('');
 
-/** script: {assess:Step[][],work:Step[][]}; a Step is {tool,input} or {text}. Turns are counted per role in order of first appearance;
- * a turn beyond the script repeats the role's last scripted turn. After the steps, the model ends its turn with a short acknowledgment. */
+/** script: {assess:Step[][],work:Step[][]}; a Step is {tool,input} or {text}. A turn is the latest role prompt in the conversation, so a
+ * continuing session's later prompts are new turns. Turns are counted per role in order of first appearance; a turn beyond the script
+ * repeats the role's last scripted turn. After the steps, the model ends its turn with a short acknowledgment. */
 export async function startScriptedModel(script,{onRequest}={}){
  const turns={assess:new Map(),work:new Map()};
  const server=createServer(async(req,res)=>{
@@ -28,12 +41,13 @@ export async function startScriptedModel(script,{onRequest}={}){
    emit('message_delta',{delta:{stop_reason:block.type==='tool_use'?'tool_use':'end_turn',stop_sequence:null},usage:{output_tokens:1}});
    emit('message_stop',{});res.end();
   };
-  const first=text(request.messages?.[0]?.content),role=Object.keys(ROLE_MARKERS).find(key=>first.includes(ROLE_MARKERS[key]));
-  // Auxiliary requests (session titles, validation) are answered without consuming a scripted step.
-  if(!role||!request.stream){reply({type:'text',text:'Scripted session'});return;}
-  const key=createHash('sha256').update(first).digest('hex'),seen=turns[role];if(!seen.has(key))seen.set(key,seen.size);
+  const messages=request.messages??[],roleOf=message=>message.role==='user'?Object.keys(ROLE_MARKERS).find(key=>text(message.content).includes(ROLE_MARKERS[key])):undefined;
+  const start=messages.findLastIndex(message=>roleOf(message)),role=start<0?undefined:roleOf(messages[start]);
+  // Auxiliary requests (session titles, validation) carry no tools; they are answered without consuming a scripted step.
+  if(!role||!request.stream||!request.tools?.length){reply({type:'text',text:'Scripted session'});return;}
+  const key=createHash('sha256').update(text(messages[start].content)).digest('hex'),seen=turns[role];if(!seen.has(key))seen.set(key,seen.size);
   const scripted=script[role]??[],steps=scripted[Math.min(seen.get(key),scripted.length-1)]??[];
-  const step=steps[(request.messages??[]).filter(message=>message.role==='assistant').length];
+  const step=steps[messages.slice(start).filter(message=>message.role==='assistant').length];
   if(!step){reply({type:'text',text:'Report submitted.'});return;}
   if(step.text!==undefined){reply({type:'text',text:step.text});return;}
   reply({type:'tool_use',id:'toolu_'+conversation.slice(0,20),name:step.tool,input:step.input});
