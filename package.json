@@ -1,0 +1,27 @@
+{
+  "name": "goal-loop-temporal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A small goal loop on Temporal: fixed goal, mutable handoff, separate work and assessment turns, finite work allowance.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "worker": "node src/worker.ts",
+    "goal": "node src/cli.ts",
+    "test": "node test/loop.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@temporalio/activity": "^1.27.0",
+    "@temporalio/client": "^1.27.0",
+    "@temporalio/worker": "^1.27.0",
+    "@temporalio/workflow": "^1.27.0"
+  },
+  "devDependencies": {
+    "@temporalio/testing": "^1.27.0",
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2"
+  }
+}

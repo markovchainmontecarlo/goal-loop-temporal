@@ -1,0 +1,21 @@
+{
+  "check": [
+    "node",
+    "--test",
+    "test/*.test.js"
+  ],
+  "work": [
+    {
+      "summary": "Implemented slugify by replacing spaces.",
+      "write": {
+        "src/slugify.js": "// Turn a title into a URL slug.\nexport function slugify(title) {\n  return title.toLowerCase().replace(/ /g, '-');\n}\n"
+      }
+    },
+    {
+      "summary": "Kept the space-replacing implementation.",
+      "write": {
+        "src/slugify.js": "// Turn a title into a URL slug.\nexport function slugify(title) {\n  return title.toLowerCase().replace(/ /g, '-');\n}\n"
+      }
+    }
+  ]
+}
