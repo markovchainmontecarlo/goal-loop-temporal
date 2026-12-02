@@ -13,6 +13,8 @@ section is the reference for every command used here.
 
 Pick the directory the run will work in (the *goal directory*). For a new request it holds the files to change
 and the check that proves the result. To try the shipped sample, copy it: `mkdir -p work && cp -R examples/slugify work/<name>`.
+The sample already contains a GOAL.md and HANDOFF.md written from the templates; review them with the caller in
+steps 2 and 3, or delete them and write new ones.
 
 ## 2. Write GOAL.md
 
@@ -44,11 +46,12 @@ Choose `--rounds` with the caller (default 3).
 
 ## 5. Launch, only when the caller authorizes it
 
-Show the caller the GOAL.md, the HANDOFF.md and the command you will run, and launch only after they authorize
-execution. If the caller has not authorized it, stop here and give them the commands.
+Launch only when the caller has authorized execution, either in their request or after you show them the
+GOAL.md, the HANDOFF.md and the command. Without authorization, stop here and give them the commands.
 
-The Temporal server and worker must be running (`temporal server start-dev` and `npm run worker`, after
-`npm ci`). Then, from the repository root:
+Prerequisites (README [Commands](../../../README.md#commands)): Node.js 22.18 or later, the Temporal CLI and
+`npm ci`. A Temporal server and the worker must be running (`temporal server start-dev` and `npm run worker`);
+set `TEMPORAL_ADDRESS` for both if the server is not on `localhost:7233`. Then, from the repository root:
 
 ```sh
 id=$(npm run --silent goal -- start <goalDir> --script <script.json>)
@@ -60,11 +63,16 @@ For the live provider replace `--script <script.json>` with `--provider claude`.
 ## 6. Retrieve the result and evidence
 
 `result` waits for the run and prints `outcome` (`achieved` or `exhausted`), `rounds`, `assessments`,
-`summary`, `unsettled` (interrupted attempts nobody settled) and `evidenceDir`. Show the caller:
+`summary`, `unsettled` (interrupted attempts nobody settled) and `evidenceDir`, which is always
+`<goalDir>/.goal-loop/<workflowId>`. Show the caller the result JSON and the evidence:
 
-- the result JSON;
-- `ls <evidenceDir>`: one `turn-<n>-<role>/` directory per turn;
-- the last assessment's `report.json` and `prompt.md`, and for the scripted provider its `check.stdout`;
-- any `failure.txt` in a work turn, which marks an interrupted attempt.
+```sh
+ls <goalDir>/.goal-loop/"$id"                          # one turn-<n>-<role>/ directory per turn
+cat <goalDir>/.goal-loop/"$id"/turn-<n>-assess/report.json   # n = highest-numbered assess turn: the final assessment
+cat <goalDir>/.goal-loop/"$id"/turn-<n>-assess/prompt.md     # exactly what that assessor was given
+cat <goalDir>/.goal-loop/"$id"/turn-<n>-assess/check.stdout  # scripted provider: the check's own output
+```
 
-`temporal workflow show -w "$id"` shows the run's native Temporal history.
+A `failure.txt` in a `turn-<n>-work/` directory marks an interrupted work attempt; its other files are the
+partial evidence the next assessment observed. `temporal workflow show -w "$id"` shows the run's native
+Temporal history.
