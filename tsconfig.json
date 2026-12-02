@@ -1,15 +1,18 @@
 {
   "compilerOptions": {
-    "target": "es2023",
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
-    "allowImportingTsExtensions": true,
-    "erasableSyntaxOnly": true,
-    "verbatimModuleSyntax": true,
-    "noEmit": true,
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "dist",
     "strict": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "allowJs": true,
+    "checkJs": false,
+    "rootDir": "."
   },
-  "include": ["src", "test"]
+  "include": [
+    "tools/**/*.mjs",
+    "src/**/*.ts",
+    "src/**/*.mjs"
+  ]
 }

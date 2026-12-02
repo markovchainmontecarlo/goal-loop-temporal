@@ -1,15 +1,123 @@
 {
-  "check": [
-    "node",
-    "--test",
-    "test/*.test.js"
+  "assess": [
+    [
+      {
+        "tool": "mcp__goal__command",
+        "input": {
+          "command": "node --test test/*.test.js",
+          "description": "Run the goal achievement check"
+        }
+      },
+      {
+        "tool": "mcp__goal__write_handoff",
+        "input": {
+          "text": "# Handoff\n\n`src/slugify.js` in the target is a stub that throws; `test/slugify.test.js` is the independent check.\n\n## Plan\n\n- Implement `slugify` in `src/slugify.js` (NFKD normalization, drop accents and punctuation, single hyphens, trimmed).\n- Run `node --test test/*.test.js`.\n\n## Evidence\n\n- Baseline: the check fails because `slugify` throws.\n"
+        }
+      },
+      {
+        "tool": "mcp__goal__submit_report",
+        "input": {
+          "decision": "continue",
+          "achieved": [],
+          "remaining": [
+            "slugify is not implemented; node --test test/*.test.js fails"
+          ],
+          "progress": "Baseline: src/slugify.js throws, so all four slugify tests fail.",
+          "scope": {
+            "withinScope": true,
+            "concerns": []
+          },
+          "effects": [],
+          "nextWork": "Implement slugify in src/slugify.js and run node --test test/*.test.js.",
+          "assumptions": [],
+          "authority": null,
+          "wait": null
+        }
+      },
+      {
+        "text": "Report submitted."
+      }
+    ],
+    [
+      {
+        "tool": "mcp__goal__command",
+        "input": {
+          "command": "node --test test/*.test.js",
+          "description": "Run the goal achievement check"
+        }
+      },
+      {
+        "tool": "mcp__goal__submit_report",
+        "input": {
+          "decision": "achieved",
+          "achieved": [
+            {
+              "claim": "node --test test/*.test.js passes: all four slugify tests pass.",
+              "observationIds": [
+                "obs-1"
+              ]
+            }
+          ],
+          "remaining": [],
+          "progress": "The worker implemented slugify; the achievement check now passes.",
+          "scope": {
+            "withinScope": true,
+            "concerns": []
+          },
+          "effects": [],
+          "nextWork": "",
+          "assumptions": [],
+          "authority": null,
+          "wait": null
+        }
+      },
+      {
+        "text": "Report submitted."
+      }
+    ]
   ],
   "work": [
-    {
-      "summary": "Implemented slugify with Unicode normalization.",
-      "write": {
-        "src/slugify.js": "// Turn a title into a URL slug.\nexport function slugify(title) {\n  return title\n    .normalize('NFKD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase()\n    .replace(/[^a-z0-9]+/g, '-')\n    .replace(/^-+|-+$/g, '');\n}\n"
+    [
+      {
+        "tool": "mcp__goal__command",
+        "input": {
+          "command": "cat > src/slugify.js <<'EOF'\n// Turn a title into a URL slug.\nexport function slugify(title) {\n  return title\n    .normalize('NFKD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase()\n    .replace(/[^a-z0-9]+/g, '-')\n    .replace(/^-+|-+$/g, '');\n}\nEOF",
+          "description": "Implement slugify"
+        }
+      },
+      {
+        "tool": "mcp__goal__command",
+        "input": {
+          "command": "node --test test/*.test.js",
+          "description": "Run the goal achievement check"
+        }
+      },
+      {
+        "tool": "mcp__goal__write_handoff",
+        "input": {
+          "text": "# Handoff\n\n`src/slugify.js` in the target is a stub that throws; `test/slugify.test.js` is the independent check.\n\n## Plan\n\n- Implement `slugify` in `src/slugify.js` (NFKD normalization, drop accents and punctuation, single hyphens, trimmed).\n- Run `node --test test/*.test.js`.\n\n## Evidence\n\n- Baseline: the check failed because `slugify` threw.\n- Work round 1: implemented `slugify`; `node --test test/*.test.js` passes.\n"
+        }
+      },
+      {
+        "tool": "mcp__goal__submit_report",
+        "input": {
+          "outcome": "progressed",
+          "summary": "Implemented slugify in src/slugify.js.",
+          "contribution": "slugify now normalizes, strips accents and punctuation, and joins words with single hyphens.",
+          "verification": [
+            {
+              "claim": "node --test test/*.test.js passes.",
+              "observationIds": [
+                "obs-2"
+              ]
+            }
+          ],
+          "assumptions": []
+        }
+      },
+      {
+        "text": "Report submitted."
       }
-    }
+    ]
   ]
 }

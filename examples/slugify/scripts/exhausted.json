@@ -1,21 +1,66 @@
 {
-  "check": [
-    "node",
-    "--test",
-    "test/*.test.js"
+  "assess": [
+    [
+      {
+        "tool": "mcp__goal__command",
+        "input": {
+          "command": "node --test test/*.test.js",
+          "description": "Run the goal achievement check"
+        }
+      },
+      {
+        "tool": "mcp__goal__write_handoff",
+        "input": {
+          "text": "# Handoff\n\n`src/slugify.js` in the target is a stub that throws; `test/slugify.test.js` is the independent check.\n\n## Plan\n\n- Implement `slugify` in `src/slugify.js` (NFKD normalization, drop accents and punctuation, single hyphens, trimmed).\n- Run `node --test test/*.test.js`.\n\n## Evidence\n\n- Baseline: the check fails because `slugify` throws.\n"
+        }
+      },
+      {
+        "tool": "mcp__goal__submit_report",
+        "input": {
+          "decision": "continue",
+          "achieved": [],
+          "remaining": [
+            "slugify is not implemented; node --test test/*.test.js fails"
+          ],
+          "progress": "Baseline: src/slugify.js throws, so all four slugify tests fail.",
+          "scope": {
+            "withinScope": true,
+            "concerns": []
+          },
+          "effects": [],
+          "nextWork": "Implement slugify in src/slugify.js and run node --test test/*.test.js.",
+          "assumptions": [],
+          "authority": null,
+          "wait": null
+        }
+      },
+      {
+        "text": "Report submitted."
+      }
+    ]
   ],
   "work": [
-    {
-      "summary": "Implemented slugify by replacing spaces.",
-      "write": {
-        "src/slugify.js": "// Turn a title into a URL slug.\nexport function slugify(title) {\n  return title.toLowerCase().replace(/ /g, '-');\n}\n"
+    [
+      {
+        "tool": "mcp__goal__command",
+        "input": {
+          "command": "git status --short",
+          "description": "Inspect the target"
+        }
+      },
+      {
+        "tool": "mcp__goal__submit_report",
+        "input": {
+          "outcome": "no-progress",
+          "summary": "Inspected the target without changing slugify.",
+          "contribution": "None; the scripted worker deliberately makes no change so the run exhausts its work rounds.",
+          "verification": [],
+          "assumptions": []
+        }
+      },
+      {
+        "text": "Report submitted."
       }
-    },
-    {
-      "summary": "Kept the space-replacing implementation.",
-      "write": {
-        "src/slugify.js": "// Turn a title into a URL slug.\nexport function slugify(title) {\n  return title.toLowerCase().replace(/ /g, '-');\n}\n"
-      }
-    }
+    ]
   ]
 }
