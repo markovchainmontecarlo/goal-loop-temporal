@@ -34,7 +34,7 @@ profile, a workspace holding `GOAL.md` and `HANDOFF.md`, and a separate Git targ
    workspace and checkout locks: `python3 native-lock.py … node goal-workflow-provider.mjs request.json` (`:480`).
 4. **Provider.** `P/src/goal-workflow-provider.mjs` builds the host tools — `command` (Claude's Bash is aliased to
    it), `write_handoff` and `submit_report` — behind an MCP HTTP bridge, renders the prompt with
-   `turnPrompt(…) + '\n' + reportInstructions()` (`:143`) and runs one ACP turn through the pinned
+   `turnPrompt(…) + '\n' + reportInstructions()` (`:133`) and runs one ACP turn through the pinned
    `@agentclientprotocol/claude-agent-acp` adapter (`P/src/agent-acp.mjs`). The session channel is
    sha256({workflow, role}); a continuing assessor resumes its saved session with `session/load`.
 5. **Reports.** `submit_report` validates the role schema, corroborates the report against this turn's
@@ -142,4 +142,16 @@ identity), ACP session IDs, and the per-turn loopback bridge port and bearer cre
 
 ## Repair evidence
 
-Recorded after the candidate commit; see the next section.
+The verified code candidate is `a1c466b225e941b2b692f25429b31c039ee3bdd1`. The commit that adds this section
+changes only this document. The machine-readable results (`parity.json`, `behavior.json`, the walkthrough
+results and the live run's workspace and evidence) are kept with the goal's worker observations, outside this
+repository. The commands above reproduce them.
+
+| Check | Run on | Result |
+|---|---|---|
+| `npm ci`, `npm run typecheck`, `npm run build` | fresh clone of `a1c466b` | all exit 0 |
+| `npm test` | fresh clone of `a1c466b` | 45/45 pass: routing 39, controlled ACP 4, walkthrough 2 |
+| `npm run parity` | `a1c466b` (clean) against reference `19467ebc` | All 6 scenarios identical in Messages requests, ACP client messages and turn results. The continuing and post-rollover scenarios send `session/load` and report `resumed`. 22 verbatim files are identical and the steering text is identical. A one-byte assessor prompt change is detected at both boundaries, and the baseline's prompt is absent. |
+| `npm run behavior` | `a1c466b` (clean) against reference `19467ebc` | 43 scenarios pass on both implementations; no differing outcomes; both exit 0 |
+| README walkthrough and repo-local skill walkthrough (credential-free) | fresh clone of `a1c466b` | `achieved`: 1 work round, 2 assessments, default sessions |
+| Live walkthrough: `npm run walkthrough -- --live --rounds 1` (signed-in Claude account, `opus`, default sessions) | `a1c466b`, disposable slugify workspace and target | `achieved`: 1 work round, 2 assessments, no unsettled effects. Both assessor turns delegated verification through Claude's `Agent` tool (1 call in the first assessment, 2 in the second). The second assessment resumed the first assessment's session: `resumed: true`, same ACP session ID. The worker turn was fresh. The host committed the work round in the target (`Goal direct work round 1: complete`). |
