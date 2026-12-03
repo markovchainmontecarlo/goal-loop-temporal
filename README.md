@@ -102,6 +102,8 @@ The same scripted model drives the CLI without credentials: start the worker wit
 
 ### Controls
 
+Run each as `npm run goal -- <command> …`, for example `npm run goal -- message <run-dir> m1 "Keep the change inside src/"`.
+
 | Command | What it does |
 |---|---|
 | `start <run-dir> [--workflow-id <id>]` | Checks the configuration and the bound GOAL.md offline, starts the Workflow and saves its exact reference in `execution.json`. A second start for the same run directory is refused. |
