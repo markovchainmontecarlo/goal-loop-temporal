@@ -87,5 +87,5 @@ test('a Codex profile is admitted for a native target and resolves the pinned pa
  const {runtimeHome:_,...homeless}=codex;
  assert.throws(()=>resolveAcpProfile(homeless),error=>error.kind==='unsupported'&&/Codex scoped profile requires an explicitly selected existing runtimeHome/.test(error.message));
  const resolved=resolveAcpProfile({...codex,runtimeHome:f.dir});
- assert.equal(resolved.executable,process.execPath);assert.equal(resolved.args[0],join(root,'dist/src/codex-acp-patched.mjs'));assert.ok(existsSync(resolved.args[0]));
+ assert.equal(resolved.executable,process.execPath);assert.equal(resolved.args[0],join(realpathSync(root),'dist/src/codex-acp-patched.mjs'));assert.ok(existsSync(resolved.args[0]));
 });

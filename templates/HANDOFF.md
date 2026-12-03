@@ -4,7 +4,8 @@
 
 ## Plan
 
-- [Lightweight next steps; the assessor saves the plan here and both roles keep it current]
+- [Lightweight next steps; the assessor saves the plan here and both roles keep it current. With a designated
+  planning location (`init --planning`), the plan lives there and this section points to it.]
 
 ## Decisions
 

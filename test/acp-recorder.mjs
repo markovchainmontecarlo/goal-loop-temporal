@@ -1,10 +1,10 @@
-/** Records the ACP boundary of the pinned Claude adapter process. Loaded through NODE_OPTIONS=--import with GOAL_ACP_CAPTURE=<file>; it
+/** Records the ACP boundary of the pinned Claude or Codex adapter process. Loaded through NODE_OPTIONS=--import with GOAL_ACP_CAPTURE=<file>; it
  * is inert in every other process. Each JSON-RPC line the client sends to the adapter (stdin) and the adapter sends back (stdout) is
  * appended to the capture file as {direction,message}. */
 import {appendFileSync} from 'node:fs';
 
 const file=process.env.GOAL_ACP_CAPTURE;
-if(file&&/claude-agent-acp[\\/]dist[\\/]index\.js$/.test(process.argv[1]??'')){
+if(file&&/claude-agent-acp[\\/]dist[\\/]index\.js$|codex-acp-patched\.mjs$/.test(process.argv[1]??'')){
  const lines=direction=>{let pending='';return chunk=>{
   pending+=Buffer.isBuffer(chunk)?chunk.toString('utf8'):String(chunk);
   const parts=pending.split('\n');pending=parts.pop();

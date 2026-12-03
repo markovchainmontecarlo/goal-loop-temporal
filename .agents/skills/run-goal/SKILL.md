@@ -1,18 +1,21 @@
 ---
 name: run-goal
-description: Prepare a first-person GOAL.md with observable achievement evidence and a HANDOFF.md, then run Plain Goal Direct in this repository (Goal Loop on Temporal) through its single foreground command when the caller authorizes it, and retrieve the run's result and evidence. Use for running a goal or the credential-free example with this repository.
+description: Prepare a first-person GOAL.md with observable achievement evidence and a HANDOFF.md, then run Plain Goal Direct in this repository (Goal Loop on Temporal) through its CLI when the caller authorizes it, and retrieve the run's status, result and evidence. Use for running a goal or the credential-free example with this repository.
 ---
 
 # Run a goal with Goal Loop on Temporal
 
 This skill belongs to this repository and uses only its commands and templates. Paths are relative to the
 repository root. The [README](../../../README.md) explains Plain Goal Direct and is the reference for every
-command used here.
+command used here; the commands below are the README's.
 
 ## 1. Check prerequisites
 
-Node.js 22 or later, `python3`, Git and the Temporal CLI (`temporal`) on `PATH`; then `npm ci` once. The run
-command starts and stops its own Temporal dev server, so no server or worker needs to be running.
+Node.js 22 or later, `python3`, Git and the Temporal CLI (`temporal`) on `PATH`; then once:
+
+```sh
+npm ci && npm run build
+```
 
 ## 2. Credential-free example
 
@@ -24,12 +27,13 @@ npm run walkthrough -- --out <run-dir>
 ```
 
 It prints the result (`achieved` after 1 work round and 2 assessments) and every turn's evidence directory.
-Continue with step 6. `--script exhausted --rounds 1` shows a run that ends `exhausted`.
+`--script exhausted --rounds 1` shows a run that ends `exhausted`. Continue with step 7 to show the evidence.
 
 ## 3. Prepare the workspace and target for a real goal
 
 - **Target**: the Git checkout the worker will change. It must be outside this repository.
 - **Workspace**: a separate directory for `GOAL.md`, `HANDOFF.md` and the run's `evidence/`.
+- **Run directory**: a new directory for the run's configuration and execution reference.
 
 ## 4. Write GOAL.md and HANDOFF.md
 
@@ -40,40 +44,60 @@ Copy [`templates/GOAL.md`](../../../templates/GOAL.md) to `<workspace>/GOAL.md` 
 - **Achievement evidence**: something the assessor can run or inspect in the target, such as a command that
   must exit 0. Replace vague evidence with an observable one and confirm the replacement with the caller.
 
-The run binds GOAL.md's exact bytes at start and restores them if they are edited during the run; a changed
-goal needs a new run.
+`init` binds GOAL.md's exact bytes, and the run restores them if they are edited during the run; a changed goal
+needs a new run directory.
 
 Copy [`templates/HANDOFF.md`](../../../templates/HANDOFF.md) to `<workspace>/HANDOFF.md` with starting
-context. The assessor keeps the plan there (Plain Goal Direct has no separate planning location) and both roles
-save notes with `write_handoff`.
+context. By default the assessor keeps the plan in HANDOFF.md and both roles save notes with `write_handoff`.
+If the caller wants the plan in a designated planning location instead, add `--planning <dir>
+--planning-instructions <file>` to `init` (README, Configuration).
 
-## 5. Launch, only when the caller authorizes it
-
-A live run spends the caller's Claude account usage and lets the worker change the target. Launch only when the
-caller has authorized execution, in their request or after you show them GOAL.md, HANDOFF.md and the command.
-Without authorization, stop here and give them the command.
-
-Requires Claude Code signed in to the caller's account. Choose the work rounds with the caller (default 5).
+## 5. Configure the run
 
 ```sh
-npm run walkthrough -- --live --workspace <workspace> --target <checkout> --rounds <n> --out <run-dir>
+npm run goal -- init <run-dir> --workspace <workspace> --target <checkout> --rounds <n>
 ```
 
-The command stays in the foreground until the Goal finishes. To send a message while it runs, use the
-interactive commands in the README ([Interactive](../../../README.md#interactive-separate-server-worker-and-client)).
+Choose the work rounds with the caller (default 5). The default backend is `claude:opus:medium` on the
+caller's signed-in Claude account. Add the README's Configuration options for what the caller asks for: other
+or several `--backend` values (Codex needs `--runtime-home`), designated planning, `--preview` or
+`--capabilities`.
 
-## 6. Retrieve the result and evidence
+## 6. Launch, only when the caller authorizes it
 
-The command prints `state` (`achieved` or `exhausted`), `workRoundsUsed`, `assessments`, `reason` and
-`unsettled`, then each turn's evidence directory, and writes `<run-dir>/result.json`. Show the caller:
+A live run spends the caller's account usage and lets the worker change the target. Launch only when the
+caller has authorized execution, in their request or after you show them GOAL.md, HANDOFF.md and the commands.
+Without authorization, stop here and give them the commands.
 
 ```sh
-cat <run-dir>/result.json                          # result, final assessment, evidence list
+temporal server start-dev                 # unless the caller has a Temporal server (TEMPORAL_ADDRESS)
+npm run worker -- <run-dir>               # keep running until the goal ends
+npm run goal -- start <run-dir>
+```
+
+Run the server and the worker as processes that outlive your own commands. If `start` reports that the start
+failed or is uncertain, run `npm run goal -- recover <run-dir> --workflow-id <id>` with the printed id; never
+start again.
+
+While it runs:
+
+```sh
+npm run goal -- status <run-dir>                       # progress
+npm run goal -- message <run-dir> <message-id> <text>  # a caller instruction for the running goal
+npm run goal -- cancel <run-dir>                       # only when the caller asks to stop
+```
+
+## 7. Retrieve the result and evidence
+
+```sh
+npm run goal -- result <run-dir>                   # waits; state, workRoundsUsed, assessments, evidence list
+npm run goal -- inspect <run-dir>                  # native status and accepted messages
 cat <workspace>/HANDOFF.md                         # plan and notes the roles saved
-git -C <target> log --oneline                      # one commit per work round that changed files
+git -C <checkout> log --oneline                    # one commit per work round that changed files
 cat <evidence-dir>/report-submission.json          # a turn's accepted report
-grep -c '"type":"intent"' <evidence-dir>/observations.jsonl   # host commands the turn ran
 ```
 
-`request.json` in each evidence directory is the exact turn context, including the principles;
-`provider.jsonl` is the ACP stream. A non-empty `unsettled` list names effects no assessment could settle.
+For the walkthrough, `<run-dir>/result.json` holds the result. `request.json` in each evidence directory is the
+exact turn context, including the principles; `provider.jsonl` is the ACP stream; `observations.jsonl` lists
+the host commands the turn ran. A non-empty `unsettled` list names effects no assessment could settle. Stop the
+worker (Ctrl-C or SIGTERM) after the goal ends.

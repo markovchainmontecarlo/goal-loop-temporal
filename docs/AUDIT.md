@@ -13,8 +13,10 @@ The reference was read only through `git show` and `git archive`. Line numbers r
 
 ## How Plain Goal Direct works in the reference
 
-A Plain Goal Direct run is one `goalWorkflow` execution (`P/src/goal-workflow.ts`) with the Claude built-in ACP
-profile, a workspace holding `GOAL.md` and `HANDOFF.md`, and a separate Git target checkout.
+A Plain Goal Direct run is one `goalWorkflow` execution (`P/src/goal-workflow.ts`) with a Claude or Codex built-in
+ACP profile, a workspace holding `GOAL.md` and `HANDOFF.md`, and usually a separate Git target checkout. The goal
+host (`P/src/goal-workflow-host.ts:40-56`) optionally adds a designated planning location, a built-in preview and a
+pinned domain capability module; with a capability module the target may be omitted.
 
 1. **Admission.** The input names an ACP backend, the SHA-256 of the confirmed `GOAL.md`, sessions (default
    assessor `continuing`, worker `fresh`) and `bounds.workRounds` (default 5)
@@ -37,10 +39,19 @@ profile, a workspace holding `GOAL.md` and `HANDOFF.md`, and a separate Git targ
    `turnPrompt(…) + '\n' + reportInstructions()` (`:133`) and runs one ACP turn through the pinned
    `@agentclientprotocol/claude-agent-acp` adapter (`P/src/agent-acp.mjs`). The session channel is
    sha256({workflow, role}); a continuing assessor resumes its saved session with `session/load`.
+   Optional routes add tools: `open_preview` for the worker when a preview is declared
+   (`P/src/preview-browser.mjs`), capability observe tools for both roles and act tools for the worker
+   (`P/src/host-capabilities.mjs`), and `list_workspace`, `search_workspace` and `read_workspace` in targetless
+   runs, whose commands and sessions run in the workspace. A Codex profile runs the pinned patched
+   `@agentclientprotocol/codex-acp` adapter (`P/scripts/patch-codex-acp.mjs`) with its native tools.
 5. **Reports.** `submit_report` validates the role schema, corroborates the report against this turn's
-   observations, and for a workable `continue` requires a nonempty saved plan, which in plain mode is HANDOFF.md
-   (`P/src/goal-workflow-provider.mjs:123`, `P/tools/goal-preparation.mjs:24-28,92-95`). Rejections return to the
+   observations, and for a workable `continue` requires a nonempty saved plan: HANDOFF.md, or the designated
+   planning artifacts when a planning location is configured, which the assessor writes with its native file tools
+   (`P/src/goal-workflow-provider.mjs:123`, `P/tools/goal-preparation.mjs:24-33`). Rejections return to the
    model as tool errors so it can correct the report in the same turn.
+6. **Provider selection.** Before a fresh start, `resolveGoalProvider` (`P/src/goal-workflow-host.ts:147`) probes an
+   ordered list of admitted backends by metadata only and selects the first whose expected authentication is
+   observed (`P/tools/agent-workflow-operations.mjs:126-142`).
 
 ## Trace: reference to standalone
 
@@ -60,7 +71,10 @@ profile, a workspace holding `GOAL.md` and `HANDOFF.md`, and a separate Git targ
 | Agent host validation | `P/src/authoring-host.ts` | absent | [`src/authoring-host.ts`](../src/authoring-host.ts), trimmed (T6) |
 | Durable working documents | `GOAL.md` bound by hash and restored; `HANDOFF.md` written by `write_handoff` (`P/src/goal-documents.mjs`) | GOAL.md in the Workflow input, HANDOFF.md edited by the worker | same as reference; `goal-documents.mjs` byte-identical |
 | Attempt evidence | hashed attempt directories (`P/src/authoring-artifacts.mjs:5`): `request.json`, `provider.jsonl`, `observations.jsonl`, `report-submission.json`, `terminal-result.json`, `provider-result.json`, `commits.jsonl`, `delivery.jsonl`, `process-N.*` | `.goal-loop/<id>/turn-<n>-<role>/` | same as reference |
-| Entry points | `goal-workflow-host` exports used by the package CLI and worker | `B/src/worker.ts`, `B/src/cli.ts` | [`src/worker.ts`](../src/worker.ts), [`src/cli.ts`](../src/cli.ts), [`src/walkthrough.ts`](../src/walkthrough.ts) (new, use the host exports unchanged) |
+| Preview, capability modules | `P/src/preview-browser.mjs`, `P/src/host-capabilities.mjs`, `P/tools/candidate-environment.mjs` (`previewSchema`) | absent | same files; the two modules byte-identical |
+| Codex adapter | `P/scripts/patch-codex-acp.mjs`, `@agentclientprotocol/codex-acp` 2.2.2, `@openai/codex` 0.160.1 | absent | same patch script (byte-identical) and pinned versions, run at the end of `npm run build` |
+| Entry points | `goal-workflow-host` exports used by the package CLI (`P/tools/agent-workflow-operations.mjs`) and worker | `B/src/worker.ts`, `B/src/cli.ts` | [`src/cli.ts`](../src/cli.ts) (`init`, `start`, `status`, `result`, `cancel`, `message`, `watch`, `inspect`, `recover`, `select-provider` on one run directory), [`src/worker.ts`](../src/worker.ts), [`src/walkthrough.ts`](../src/walkthrough.ts); they use the host exports unchanged |
+| Specifications | `P/../../openspec/specs/` | absent | [`openspec/specs/`](../openspec/specs/), 46 files byte-identical, indexed in [`openspec/SOURCE.md`](../openspec/SOURCE.md) and checked by `scripts/check-specs.mjs` |
 
 ## Findings and dispositions
 
@@ -78,7 +92,12 @@ reference modules rather than rewriting them.
 | F7 | Only failed work became unsettled (`B/src/workflow.ts:84-97`); no action ledger, no uncertain command effects | Uncertain effects could be repeated or ignored | Reference ledger and `uncertainEffects` | `test/acp.test.mjs` (interrupted command), routing tests |
 | F8 | One directory held code, GOAL.md and HANDOFF.md; no separate Git target, commits, locks or hashed evidence | Different durable state | Workspace plus Git target, reference host commits and locks | walkthrough test, `test/acp.test.mjs` |
 | F9 | `.ts` run directly with TypeScript 7 and `allowImportingTsExtensions` | Copied modules could not stay verbatim | Reference build model: `tsc` 5.9.3 to `dist/`, `src/native-lock.py` copied (`P/package.json:84`) | `npm run build`, `npm run typecheck` |
-| F10 | Three terminals and a shared server | Hard to run under foreground-only hosts | `npm run walkthrough` owns an ephemeral Temporal server; the multi-terminal path stays | walkthrough test, clean-checkout run |
+| F10 | Three terminals and a shared server | Hard to run under foreground-only hosts | `npm run walkthrough` owns an ephemeral Temporal server for the credential-free example; real goals use the CLI | walkthrough test, clean-checkout run |
+| F11 | Host admitted only `{resource, workspace, handoff, target}` with a required target | No preview, capability module, targetless run or designated planning | Reference goal-host schema and validation; `previewSchema`, `preview-browser.mjs`, `host-capabilities.mjs` restored; provider tools restored (T2 narrowed) | `test/host.test.mjs`, `test/routes.test.mjs`, parity scenarios `targetless-capability-*`, `preview-work`, `designated-planning-assessment` |
+| F12 | Claude profile only | Codex backends refused | Codex dependencies, patch script and profile admission restored | `test/host.test.mjs`, `test/routes.test.mjs` (controlled Codex turn), parity `codex-*`, live Codex run |
+| F13 | No provider selection | Ordered backend preference unavailable | `resolveGoalProvider` restored; `goal select-provider` | `test/host.test.mjs` |
+| F14 | CLI addressed executions by workflow ID; no `cancel`, `watch`, `inspect`, `recover`; configuration hand-written | Controls hard to find; restored settings had no entry point | Run-directory CLI with every native control; `init` writes every supported setting | `test/cli.test.mjs` |
+| F15 | No specifications | Expected behavior not checkable | Living OpenSpec specifications extracted unchanged with a hash index and check | `npm run check-specs` (part of `npm test`) |
 
 ### Already matching at `B/`
 
@@ -93,23 +112,19 @@ Goal Direct reaches. Only code reachable from other arrangements was removed.
 
 | | File | Removed |
 |---|---|---|
-| T1 | `src/goal-workflow-host.ts` | Preview, capability modules, planning location, Goal Development, alternating and predecessor support, provider resolution. Admission refuses `predecessor` and `alternating` inputs instead of ignoring them. |
-| T2 | `src/goal-workflow-provider.mjs` | Preview tool, capability tools, preparation and review roles, targetless workspace read tools, `write_plan`. The `goalPlanningEligible` term for preparation reviewers is always false in plain mode and was dropped. |
+| T1 | `src/goal-workflow-host.ts` | Planned preparation review, Goal Development, alternating and predecessor support. Admission refuses `preparation`, `predecessor` and `alternating` inputs and the strict schema refuses `preparationReview` and `developmentTemplate`. |
+| T2 | `src/goal-workflow-provider.mjs` | Preparation and review roles and `write_plan` (reachable only from Planned Goal Direct; plain runs write a designated plan natively). The `goalPlanningEligible` term for preparation reviewers is always false in plain mode and was dropped. |
 | T3 | `src/goal-workflow-contract.ts` | `acknowledgedDevelopmentDeliveries` (Goal Development); a type import from the package's `activities.js` became `unknown`. |
 | T4 | `src/checkout-git.mjs`, `tools/execution-candidates.mjs`, `tools/hosted-delivery.mjs` | Merge and absorb operations; only `commit`, `checkoutRoot`, `writerLock` and `runDeliveryCommand` remain. |
 | T5 | `src/goal-execution.ts`, `tools/goal-preparation.mjs` | Development and preparation helpers; `followRunHistory`, `goalMessagesInHistory`, `startAuthored`, `submitGoalMessage` and saved-plan admission remain. |
 | T6 | `src/authoring-host.ts`, `src/worker.ts` | Non-goal host options; the worker reads a run directory. |
 
-### Deliberate exclusions
+### Exclusions
 
-These are reachable only through host options a plain run does not set, so they are excluded and refused or
-absent rather than emulated: a separate planning location and `write_plan` (plain mode keeps its plan in
-HANDOFF.md, `P/tools/goal-preparation.mjs:92-95`); capability modules; the preview and `open_preview`; the
-targetless workspace read tools (a plain run here always has a Git target, `P/examples/build-and-verify/goal-host.json:7-8`);
-planned preparation, predecessor import and alternation (refused at admission); Codex and custom ACP profiles.
-
-The reference routing suite has 11 scenarios for those arrangements (planned preparation 4, predecessor 5, the
-goal watch CLI 2). They were not ported. The other 39 run unchanged against both implementations.
+Planned Goal Direct (preparation review and `write_plan`), Goal Development, alternation and predecessor import
+are other arrangements and are refused at admission rather than emulated. The reference routing suite has 11
+scenarios for them (planned preparation 4, predecessor 5, the package's goal watch CLI 2); they were not ported.
+The other 39 run unchanged against both implementations; the CLI's controls are covered by `test/cli.test.mjs`.
 
 ## Credential-free route
 
@@ -132,13 +147,17 @@ test harness rerun such a scenario at most twice.
 
 | Check | What it compares | Command |
 |---|---|---|
-| Prompt, tool and session parity | Drives six turn scenarios through both implementations with the real adapter: initial assessment, continuing assessment (resumed session), work with user messages, assessment after interrupted work, final assessment with archive, post-rollover assessment. Compares every Anthropic Messages request (prompt, system prompt, tool definitions including the loaded goal tools), every ACP message the runtime sent (`initialize`, `session/new` or `session/load` with MCP servers and Claude `_meta`, `session/set_config_option`, `session/prompt`) and each turn result. Checks the live steering text, 22 verbatim files, and that a one-byte prompt change and the baseline's prompt are detected. | `GOAL_REFERENCE_REPOSITORY=<openspec-temporal> npm run parity` ([`audit/parity.mjs`](../audit/parity.mjs)) |
-| Behavior on both implementations | Runs `test/routing.test.mjs` (39 Workflow scenarios) and `test/acp.test.mjs` (4 controlled ACP scenarios) against each implementation and requires identical, passing outcomes | `GOAL_REFERENCE_REPOSITORY=<openspec-temporal> npm run behavior` ([`audit/behavior.mjs`](../audit/behavior.mjs)) |
-| Controlled ACP | Real adapter, bridge and host command: session controls, Bash alias, continuing session, prompt with principles, HANDOFF plan admission, report rejection and correction, fresh-observation corroboration, interrupted command → unsettled effects addressed by the next assessment, attempt evidence | `npm test` ([`test/acp.test.mjs`](../test/acp.test.mjs)) |
+| Prompt, tool and session parity | Drives twelve turn scenarios through both implementations. Ten use the real Claude adapter: initial assessment, continuing assessment (resumed session), work with user messages, assessment after interrupted work, final assessment with archive, post-rollover assessment, targetless capability assessment and work, preview work, designated-planning assessment. Two use the pinned patched Codex adapter against a controlled loopback Responses endpoint ([`test/codex-endpoint.mjs`](../test/codex-endpoint.mjs)): initial assessment and work with messages. Compares every model request (Anthropic Messages, or Codex Responses with instructions, the full role prompt and tool declarations), every ACP message the runtime sent (`initialize`, `session/new` or `session/load` with MCP servers and Claude `_meta`, `session/set_config_option`, `session/prompt`) and each turn result. Checks the live steering text, 25 verbatim files, and that a one-byte prompt change and the baseline's prompt are detected. | `GOAL_REFERENCE_REPOSITORY=<openspec-temporal> npm run parity` ([`audit/parity.mjs`](../audit/parity.mjs)) |
+| Behavior on both implementations | Runs `test/routing.test.mjs` (39 Workflow scenarios), `test/acp.test.mjs` (4 controlled ACP scenarios), `test/routes.test.mjs` (targetless capability, preview, designated planning, Codex) and `test/host.test.mjs` (admission, provider selection, Codex resolution) against each implementation and requires identical, passing outcomes | `GOAL_REFERENCE_REPOSITORY=<openspec-temporal> npm run behavior` ([`audit/behavior.mjs`](../audit/behavior.mjs)) |
+| Controlled ACP | Real adapter, bridge and host command: session controls, Bash alias, continuing session, prompt with principles, HANDOFF and designated plan admission, report rejection and correction, fresh-observation corroboration, interrupted command → unsettled effects addressed by the next assessment, attempt evidence, the restored routes | `npm test` ([`test/acp.test.mjs`](../test/acp.test.mjs), [`test/routes.test.mjs`](../test/routes.test.mjs)) |
+| CLI | `init` for every supported configuration; `start`, `status`, `message`, `watch`, `cancel` (in-flight command settled), `result`, `inspect`, `recover` after an uncertain start, as separate processes against a local Temporal server | `npm test` ([`test/cli.test.mjs`](../test/cli.test.mjs)) |
+| Specifications | Index coverage, hashes, structure and links; byte equality with the pinned commit when `GOAL_REFERENCE_REPOSITORY` is set | `npm run check-specs` (part of `npm test`) |
 | Walkthrough | Achieved and exhausted runs through the single command | `npm test` ([`test/walkthrough.test.mjs`](../test/walkthrough.test.mjs)) |
 
 The normalized values in the parity comparison are the Messages `metadata.user_id` (a random device and session
-identity), ACP session IDs, and the per-turn loopback bridge port and bearer credential.
+identity), ACP session IDs, the per-turn loopback bridge port and bearer credential, and for Codex the thread,
+turn, session and installation UUIDs and the per-request transport `client_metadata` values (identities and turn
+timestamps).
 
 ## Repair evidence
 

@@ -27,7 +27,7 @@ const submissions=directory=>lines(join(directory,'provider.jsonl')).filter(row=
 // "Native local Goal admission"; architecture/goal-workflows/direct-worker-execution; product/package-and-cli/standard-goal-admission.
 test('a targetless run offers workspace reading and capability observe tools to the assessor and capability act tools only to the worker',async()=>{
  const run=await runScenario(root,out(),{host:capabilityHost,turns:[{request:assess},{request:work}],script:{
-  assess:[[load(['list_workspace','read_workspace','search_workspace','inventory_status','write_handoff','submit_report']),{tool:'mcp__goal__read_workspace',input:{path:'HANDOFF.md'}},{tool:'mcp__goal__inventory_status',input:{}},submit(assessment()),done]],
+  assess:[[load(['list_workspace','read_workspace','search_workspace','inventory_status','command','write_handoff','submit_report']),{tool:'mcp__goal__read_workspace',input:{path:'HANDOFF.md'}},{tool:'mcp__goal__inventory_status',input:{}},{tool:'mcp__goal__command',input:{command:'pwd'}},submit(assessment()),done]],
   work:[[load(['inventory_status','record_delivery','submit_report']),{tool:'mcp__goal__record_delivery',input:{item:'crate-1'}},submit(workReport()),done]]}});
  const [assessed,worked]=run.results;
  assert.equal(assessed.state,'complete',assessed.reason);assert.equal(worked.state,'complete',worked.reason);
@@ -41,6 +41,10 @@ test('a targetless run offers workspace reading and capability observe tools to 
  const observed=ledger(assessed.evidence.directory).filter(row=>row.type==='observation');
  assert.match(observed.find(row=>row.tool==='read_workspace').value.text,/slugify/);
  assert.deepEqual(observed.find(row=>row.tool==='inventory_status').value,{role:'assess',count:3});
+ // Without a target, host commands and the ACP session run in the workspace.
+ assert.equal(observed.find(row=>row.tool==='command').value.stdout.trim(),run.prepared.workspace,'targetless command runs in the workspace');
+ const sessions=run.acp.filter(row=>row.message?.method==='session/new');
+ assert.ok(sessions.length&&sessions.every(row=>row.message.params.cwd===run.prepared.workspace),'targetless sessions start in the workspace');
  const acted=ledger(worked.evidence.directory);
  assert.deepEqual(acted.filter(row=>row.type==='intent').map(row=>[row.tool,row.args]),[['record_delivery',{item:'crate-1'}]],'capability act is a recorded effect');
  assert.equal(readFileSync(join(run.prepared.workspace,'deliveries.log'),'utf8'),'crate-1\n');
@@ -69,16 +73,37 @@ test('a declared preview gives the worker open_preview, which starts the command
  await assert.rejects(fetch(opened.origin,{signal:AbortSignal.timeout(2000)}),'the preview command no longer serves after the turn');
 });
 
+// architecture/agent-access/explicit-adapter-provisioning; product/agent-authoring/available-backend-routes; architecture/goal-workflows/
+// fresh-role-sessions-and-capabilities ("Native local Goal admission"); experience/agent-access/existing-authentication.
+test('a Codex goal turn runs the pinned patched adapter with the goal bridge and full role prompt; a turn without a report is refused',async()=>{
+ const run=await runScenario(root,out(),{codex:true,turns:[{request:assess}]});
+ const [result]=run.results;
+ assert.equal(result.state,'incomplete');assert.equal(result.kind,'invalid-output','the endpoint answers without a report');
+ const created=run.acp.find(row=>row.message?.method==='session/new').message.params;
+ assert.equal(created.cwd,run.prepared.target);assert.deepEqual(created.mcpServers.map(server=>server.name),['goal']);
+ const provider=lines(join(result.evidence.directory,'provider.jsonl'));
+ assert.equal(provider.find(row=>row.type==='authentication').status.kind,'api_key');
+ assert.equal(provider.find(row=>row.type==='session').configOptions.find(option=>option.id==='mode').currentValue,'agent-full-access','the native full-access default');
+ const [body]=run.bodies;
+ assert.equal(body.model,'gpt-6-sol');assert.equal(body.reasoning.effort,'low');
+ const prompt=body.input.at(-1).content[0].text,sent=run.acp.find(row=>row.message?.method==='session/prompt').message.params.prompt[0].text;
+ assert.ok(prompt.startsWith('You are the independent assessment agent'),'the assessor prompt reaches Codex');
+ assert.equal(prompt,sent,'the model receives the complete ACP-bound prompt');
+});
+
 // architecture/goal-workflows/plan-write-before-work-handoff: "Continue without a plan save"; fresh-role-sessions-and-capabilities:
 // "Scoped canonical planning effects" (Planning location and eligibility).
 test('a designated planning location is written natively by the assessor and validated before the worker handoff',async()=>{
  const plan='# Plan\n\n- Implement slugify in src/slugify.js.\n- Run node --test test/*.test.js.\n';
  const dir=out();
- const second=await runScenario(root,dir,{host:planningHost,turns:[{request:assess}],script:{assess:[[load(['write_handoff','submit_report']),submit(assessment()),{tool:'Write',input:{file_path:join(dir,'planning','PLAN.md'),content:plan}},submit(assessment()),done]]}});
+ const file=join(dir,'planning','PLAN.md');
+ const second=await runScenario(root,dir,{host:planningHost,turns:[{request:assess}],script:{assess:[[load(['write_handoff','submit_report']),submit(assessment()),{tool:'Write',input:{file_path:file,content:'# Plan\n\n## Steps\n'}},submit(assessment()),{tool:'Write',input:{file_path:file,content:plan}},submit(assessment()),done]]}});
  const [result]=second.results;
  assert.equal(result.state,'complete',result.reason);
- assert.deepEqual(submissions(result.evidence.directory).map(row=>row.accepted),[false,true]);
- assert.match(submissions(result.evidence.directory)[0].reason,/designated plan is missing|nonempty saved plan/);
+ // A missing plan and a headings-only (unusable) plan are both rejected before the worker handoff; the usable plan is accepted.
+ const rows=submissions(result.evidence.directory);
+ assert.deepEqual(rows.map(row=>row.accepted),[false,false,true]);
+ assert.match(rows[0].reason,/designated plan is missing/);assert.match(rows[1].reason,/nonempty saved plan is required/);
  assert.equal(readFileSync(join(dir,'planning','PLAN.md'),'utf8'),plan);
  const request=JSON.parse(readFileSync(join(result.evidence.directory,'request.json'),'utf8'));
  assert.equal(request.planning.root,join(dir,'planning'));assert.equal(request.planningEligible,true);

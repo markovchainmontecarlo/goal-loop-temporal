@@ -1,5 +1,6 @@
 /** Prompt, tool-surface and session-control parity oracle. Drives the same goalWorkflowTurn sequences through this repository and the
- * reference package, each through the real Claude ACP adapter against the scripted model on the default session policy, and compares
+ * reference package, each through the real Claude ACP adapter against the scripted model on the default session policy (and, for the
+ * Codex route, through the pinned patched Codex adapter against a controlled Responses endpoint), and compares
  *  - every Anthropic Messages request the adapter sent for the role conversation: system prompt, the worker or assessor prompt, tool
  *    definitions (including the goal MCP tools the model loads through ToolSearch) and model settings;
  *  - every ACP JSON-RPC message the runtime sent the adapter: initialize, session/new or session/load (MCP servers, Claude session _meta
@@ -114,6 +115,38 @@ for(const scenario of scenarios){
 const continuing=results.find(row=>row.scenario==='continuing-assessment');
 assert.ok(continuing.results[1].continuity?.resumed&&continuing.acpMethods.includes('session/load'),'continuing assessment did not resume its session');
 
+// The Codex route: the same turns through the pinned patched Codex adapter against a controlled loopback Responses endpoint
+// (test/turn-harness.mjs). The endpoint answers without a report, so each turn ends invalid-output on both sides; the comparison covers
+// every Responses request (instructions, the full role prompt, tool declarations, model and reasoning settings), the ACP messages and the
+// turn result. Normalized additionally: Codex thread, turn, session and installation UUIDs, and the per-request transport client_metadata
+// (those identities, turn timestamps and a randomly ordered map), which is replaced by its key set.
+const sortKeys=value=>Array.isArray(value)?value.map(sortKeys):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,sortKeys(value[key])])):value;
+const uuid=/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+const transport=value=>Array.isArray(value)?value.map(transport):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).map(([key,item])=>[key,key==='client_metadata'?Object.keys(item).sort():transport(item)])):value;
+const normalizeCodex=value=>JSON.parse(JSON.stringify(sortKeys(transport(value))).replace(uuid,'<uuid>'));
+const codexScenarios=[
+ {name:'codex-initial-assessment',turns:[{request:initial}]},
+ {name:'codex-work-with-messages',turns:[{request:{role:'work',iteration:2,workRounds:2,workRoundsUsed:1,finalAssessment:false,assessment:priorAssessment,messages,messageSequence:1}}]},
+];
+for(const scenario of codexScenarios){
+ const side={};
+ for(const [name,root] of Object.entries(roots)){const {results:turns,bodies,acp}=await runScenario(root,run,{turns:scenario.turns,codex:true});side[name]={results:normalizeCodex(turns.map(resultOf)),bodies:normalizeCodex(bodies),acp:normalizeCodex(normalizeAcp(acp))};}
+ const {bodies,acp,results:turns}=side.standalone,prompt=bodies[0]?.input?.at(-1)?.content?.[0]?.text??'';
+ const row={scenario:scenario.name,identicalResponsesRequests:same(bodies,side.reference.bodies),identicalAcpMessages:same(acp,side.reference.acp),identicalResults:same(turns,side.reference.results),
+  responsesRequests:bodies.length,acpMethods:acp.map(message=>message.method??'response'),results:turns,prompt:{sha256:sha(prompt),bytes:Buffer.byteLength(prompt)},
+  session:acp.filter(message=>message.method==='session/new').map(message=>({cwd:message.params.cwd,mcpServers:message.params.mcpServers})),
+  configuration:acp.filter(message=>message.method==='session/set_config_option').map(message=>message.params),
+  toolDeclarations:(bodies[0]?.input?.find(item=>item.type==='additional_tools')?.tools??[]).map(group=>({namespace:group.name,tools:group.tools?.map(tool=>tool.name)}))};
+ writeFileSync(join(out,'prompts',scenario.name+'-1.txt'),prompt);
+ writeFileSync(join(out,'acp',scenario.name+'.json'),JSON.stringify({standalone:acp,reference:side.reference.acp,responses:{standalone:bodies,reference:side.reference.bodies}},null,2)+'\n');
+ assert.ok(bodies.length,scenario.name+': no Responses request reached the endpoint');
+ assert.ok(prompt.startsWith(scenario.turns[0].request.role==='assess'?'You are the independent assessment agent':'Work toward the confirmed goal'),scenario.name+': role prompt not found');
+ assert.ok(row.identicalResponsesRequests,scenario.name+': Responses requests differ at '+(row.identicalResponsesRequests||difference(bodies,side.reference.bodies)));
+ assert.ok(row.identicalAcpMessages,scenario.name+': ACP messages differ at '+(row.identicalAcpMessages||difference(acp,side.reference.acp)));
+ assert.ok(row.identicalResults,scenario.name+': turn results differ at '+(row.identicalResults||difference(turns,side.reference.results)));
+ results.push(row);console.log(scenario.name,'| Responses requests',row.responsesRequests,'| ACP',row.acpMethods.join(','),'| results',turns.map(row=>row.state+' '+row.kind).join(', '));
+}
+
 // 3. Live steering text forwarded to an active session.
 const steering=await Promise.all(Object.values(roots).map(async root=>(await import(pathToFileURL(join(root,'dist/src/goal-workflow-provider.mjs')).href)).steeringText(messages[0])));
 assert.equal(steering[0],steering[1]);
@@ -135,7 +168,7 @@ assert.ok(previousPromptAbsent,'the replaced example prompt reached the model');
 const report={referenceCommit:REFERENCE_COMMIT,standaloneCommit:execFileSync('git',['rev-parse','HEAD'],{cwd:repository,encoding:'utf8'}).trim(),
  standaloneClean:execFileSync('git',['status','--porcelain'],{cwd:repository,encoding:'utf8'}).trim()==='',
  adapter:JSON.parse(readFileSync(join(repository,'node_modules/@agentclientprotocol/claude-agent-acp/package.json'),'utf8')).version,
- normalized:['Messages metadata.user_id','ACP sessionId','bridge loopback port','bridge bearer credential'],verbatimFiles:files,scenarios:results,startupReruns:reruns,
+ normalized:['Messages metadata.user_id','ACP sessionId','bridge loopback port','bridge bearer credential','Codex UUIDs and per-request client_metadata values'],verbatimFiles:files,scenarios:results,startupReruns:reruns,
  steering:{identical:true,sha256:sha(steering[0])},driftDetection:{oneByteAssessorPromptChange:driftDetected,previousExamplePromptAbsent:previousPromptAbsent}};
 writeFileSync(join(out,'parity.json'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(report.driftDetection),'| verbatim files',files.length,'identical | results',join(out,'parity.json'));

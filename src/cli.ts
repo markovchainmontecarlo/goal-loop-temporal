@@ -1,13 +1,13 @@
 /** The Plain Goal Direct CLI for one run directory: init writes its native configuration; start, status, result, cancel, message, watch,
- * inspect and recover use native Temporal controls on the exact execution saved in execution.json; select-provider resolves an ordered
- * backend list by metadata probe before a fresh start. */
+ * inspect and recover use native Temporal controls on the exact execution saved in execution.json; select-provider resolves the ordered
+ * backends by metadata probe before a fresh start. */
 import {Client,Connection,WorkflowContinuedAsNewError} from '@temporalio/client';
 import {readFileSync,writeFileSync,existsSync,mkdirSync,appendFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {randomUUID,createHash} from 'node:crypto';
 import {parseArgs} from 'node:util';
 import {pathToFileURL} from 'node:url';
-import {prepareGoalWorkflow,resolveGoalProvider,startAuthored,recoverAuthored,watchGoalExecution,submitGoalMessage,inspectGoalMessages,type GoalExecutionReference,type GoalWorkflowStatus} from './goal-workflow-host.js';
+import {prepareGoalWorkflow,resolveGoalProvider,validateGoalHost,startAuthored,recoverAuthored,watchGoalExecution,submitGoalMessage,inspectGoalMessages,type GoalExecutionReference,type GoalWorkflowStatus,type GoalHostOptions,type GoalWorkflowInput} from './goal-workflow-host.js';
 import {resolveGoalChain,goalControl} from './goal-execution.js';
 import {validateAgentHost} from './authoring-host.js';
 import {redact} from './authoring-sources.mjs';
@@ -18,18 +18,29 @@ const readJson=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
 const save=(path:string,value:unknown)=>writeFileSync(path,JSON.stringify(value,null,2)+'\n',{mode:0o600});
 const executionFile=(directory:string)=>join(directory,'execution.json');
 
-/** Write a run directory's ordinary configuration: one built-in profile and backend, the workspace, the target and the bound GOAL.md hash.
- * Optional host settings (planning, preview, capabilities, more backends) are added to the written files directly. */
-export function initRun(directory:string,{workspace,target,profile='claude',runtimeHome,model,effort,rounds}:{workspace:string;target:string;profile?:'claude'|'codex';runtimeHome?:string;model?:string;effort?:string;rounds?:number}){
+export type InitOptions={workspace:string;target?:string;backends?:string[];runtimeHome?:string;rounds?:number;
+ planning?:{root:string;instructions:string[];artifacts?:string[]};preview?:unknown;capabilities?:{module:string;settings?:unknown}};
+/** Write a run directory's native configuration: host.json (resource, ordered ACP backends and their built-in account profiles),
+ * goal-host.json (workspace and the optional target, designated planning, preview and capability module) and input.json (the first
+ * backend, bounds and the bound GOAL.md hash). Each backend is agent:model:effort for the built-in claude or codex profile. */
+export function initRun(directory:string,{workspace,target,backends=['claude:opus:medium'],runtimeHome,rounds,planning,preview,capabilities}:InitOptions){
  if(['host.json','goal-host.json','input.json'].some(name=>existsSync(join(directory,name))))throw Error('Run directory already configured: '+directory);
- if(profile==='codex'&&(!runtimeHome||!model||!effort))throw Error('The Codex profile requires --runtime-home, --model and --effort');
+ const selections=backends.map(value=>{
+  const [agent,model,effort,...extra]=value.split(':');
+  if(!['claude','codex'].includes(agent)||!model||!effort||extra.length)throw Error('--backend requires claude:<model>:<effort> or codex:<model>:<effort>');
+  return {kind:'acp',agent,model,effort};
+ });
+ const agents=[...new Set(selections.map(backend=>backend.agent))];
+ if(agents.includes('codex')&&!runtimeHome)throw Error('A codex backend requires --runtime-home (an existing Codex home such as ~/.codex)');
+ const acpProfiles=agents.map(agent=>agent==='codex'?{id:'codex',builtin:'codex',runtimeHome:resolve(runtimeHome!),authentication:{mode:'existing',expectedKind:'account'}}:{id:'claude',builtin:'claude',authentication:{mode:'existing',expectedKind:'account'}});
  mkdirSync(directory,{recursive:true});
  const resource={host:'local',storage:directory,version:'goal-loop-temporal-v1'};
- const acpProfile=profile==='codex'?{id:'codex',builtin:'codex',runtimeHome:resolve(runtimeHome!),authentication:{mode:'existing',expectedKind:'account'}}:{id:'claude',builtin:'claude',authentication:{mode:'existing',expectedKind:'account'}};
- const backend={kind:'acp',agent:profile,model:model??'opus',effort:effort??'medium'};
- save(join(directory,'host.json'),{resource,sources:[{id:'workspace',path:workspace},{id:'target',path:target}],backends:[backend],evidenceRoot:join(directory,'agent-evidence'),acpProfiles:[acpProfile]});
- save(join(directory,'goal-host.json'),{resource,workspace,target});
- save(join(directory,'input.json'),{resource,goalSha256:createHash('sha256').update(readFileSync(join(workspace,'GOAL.md'))).digest('hex'),backend,...(rounds===undefined?{}:{bounds:{workRounds:rounds}})});
+ const goalHost={resource,workspace,...(target?{target}:{}),...(planning?{planning}:{}),...(preview?{preview}:{}),
+  ...(capabilities?{capabilities:{module:capabilities.module,sha256:createHash('sha256').update(readFileSync(capabilities.module)).digest('hex'),...(capabilities.settings===undefined?{}:{settings:capabilities.settings})}}:{})};
+ validateGoalHost(goalHost as GoalHostOptions);
+ save(join(directory,'host.json'),{resource,sources:[{id:'workspace',path:workspace},...(target?[{id:'target',path:target}]:[])],backends:selections,evidenceRoot:join(directory,'agent-evidence'),acpProfiles});
+ save(join(directory,'goal-host.json'),goalHost);
+ save(join(directory,'input.json'),{resource,goalSha256:createHash('sha256').update(readFileSync(join(workspace,'GOAL.md'))).digest('hex'),backend:selections[0],...(rounds===undefined?{}:{bounds:{workRounds:rounds}})});
  return {state:'configured',directory,files:['host.json','goal-host.json','input.json']};
 }
 
@@ -60,15 +71,16 @@ export async function recoverGoal(client:Client,directory:string,workflowId:stri
  return recovered;
 }
 
-/** Resolve the caller's ordered backends by metadata probe (no inference) and save the selected Goal input to output. */
-export async function selectProvider(directory:string,{backends,output,timeoutMs}:{backends:string;output:string;timeoutMs:number}){
- if(existsSync(output))throw Error('Selection output already exists');
+/** Resolve the run's ordered host.json backends (the order given to init) by metadata probe (no inference) before a fresh start, and save
+ * the selected backend in input.json, which start reads. */
+export async function selectProvider(directory:string,{timeoutMs}:{timeoutMs:number}){
+ if(existsSync(executionFile(directory)))throw Error('Execution already started for this run directory; recovery retains the exact backend');
  if(!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>2147483647)throw Error('--timeout-ms requires a positive finite supported timer value');
- const {agentHost,goalHost}=readRunConfiguration(directory),host=validateAgentHost(agentHost);
+ const {agentHost,goalHost}=readRunConfiguration(directory),host=validateAgentHost(agentHost),output=join(directory,'input.json');
  const controller=new AbortController(),cancel=()=>controller.abort(Error('Selection canceled'));
  process.once('SIGINT',cancel);process.once('SIGTERM',cancel);
  try{
-  const result=await resolveGoalProvider(readJson(join(directory,'input.json')),goalHost,agentHost,{backends:readJson(backends),probe:async(profile,selection)=>{
+  const result=await resolveGoalProvider(readJson(output),goalHost,agentHost,{backends:[...host.backends] as GoalWorkflowInput['backend'][],probe:async(profile,selection)=>{
    const evidence=join(host.evidenceRoot,'probe-'+Date.now()+'-'+Math.random().toString(16).slice(2));mkdirSync(evidence,{recursive:true,mode:0o700});
    return runAcpTurn({profile,selection,cwd:evidence,schema:undefined,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(timeoutMs)]),probe:true,onEvent:(value:unknown)=>appendFileSync(join(evidence,'probe.jsonl'),redact(JSON.stringify(value))+'\n',{mode:0o600})});
   }});
@@ -108,18 +120,25 @@ const usage=`usage: npm run goal -- start <run-directory> [--workflow-id <id>]
        npm run goal -- watch <run-directory>
        npm run goal -- inspect <run-directory>
        npm run goal -- recover <run-directory> --workflow-id <id>
-       npm run goal -- init <run-directory> --workspace <dir> --target <dir> [--rounds <n>] [--model <id> --effort <level>] [--profile codex --runtime-home <dir>]
-       npm run goal -- select-provider <run-directory> --backends <file> --output <file> [--timeout-ms <ms>]`;
+       npm run goal -- init <run-directory> --workspace <dir> [--target <dir>] [--backend <agent:model:effort>]... [--runtime-home <dir>] [--rounds <n>]
+                        [--planning <dir> --planning-instructions <file>... [--planning-artifact <path>]...] [--preview <file.json>]
+                        [--capabilities <module> [--capability-settings <file.json>]]
+       npm run goal -- select-provider <run-directory> [--timeout-ms <ms>]`;
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const {positionals,values}=parseArgs({allowPositionals:true,options:{'workflow-id':{type:'string'},workspace:{type:'string'},target:{type:'string'},rounds:{type:'string'},model:{type:'string'},effort:{type:'string'},profile:{type:'string'},'runtime-home':{type:'string'},backends:{type:'string'},output:{type:'string'},'timeout-ms':{type:'string',default:'60000'}}});
+ const {positionals,values}=parseArgs({allowPositionals:true,options:{'workflow-id':{type:'string'},workspace:{type:'string'},target:{type:'string'},rounds:{type:'string'},backend:{type:'string',multiple:true},'runtime-home':{type:'string'},planning:{type:'string'},'planning-instructions':{type:'string',multiple:true},'planning-artifact':{type:'string',multiple:true},preview:{type:'string'},capabilities:{type:'string'},'capability-settings':{type:'string'},'timeout-ms':{type:'string',default:'60000'}}});
  const [command,subject,...rest]=positionals;
  const controls=['status','result','cancel','message','watch','inspect'];
- if(!subject||![...controls,'start','recover','init','select-provider'].includes(command)||command==='message'&&rest.length<2||command==='recover'&&!values['workflow-id']||command==='init'&&(!values.workspace||!values.target)||command==='select-provider'&&(!values.backends||!values.output)){console.error(usage);process.exit(2);}
+ if(!subject||![...controls,'start','recover','init','select-provider'].includes(command)||command==='message'&&rest.length<2||command==='recover'&&!values['workflow-id']||command==='init'&&(!values.workspace||!!values.planning!==!!values['planning-instructions'])){console.error(usage);process.exit(2);}
  const directory=resolve(subject),print=(value:unknown)=>console.log(redact(JSON.stringify(value,null,2)));
  try{
-  if(command==='init'){const rounds=values.rounds===undefined?undefined:Number(values.rounds);if(rounds!==undefined&&(!Number.isSafeInteger(rounds)||rounds<0))throw Error('--rounds must be a whole number');print(initRun(directory,{workspace:resolve(values.workspace!),target:resolve(values.target!),profile:values.profile as 'claude'|'codex'|undefined,runtimeHome:values['runtime-home'],model:values.model,effort:values.effort,rounds}));}
-  else if(command==='select-provider')print(await selectProvider(directory,{backends:resolve(values.backends!),output:resolve(values.output!),timeoutMs:Number(values['timeout-ms'])}));
+  if(command==='init'){
+   const rounds=values.rounds===undefined?undefined:Number(values.rounds);if(rounds!==undefined&&(!Number.isSafeInteger(rounds)||rounds<0))throw Error('--rounds must be a whole number');
+   const planning=values.planning?{root:resolve(values.planning),instructions:values['planning-instructions']!.map(path=>resolve(path)),...(values['planning-artifact']?{artifacts:values['planning-artifact']}:{})}:undefined;
+   const capabilities=values.capabilities?{module:resolve(values.capabilities),...(values['capability-settings']?{settings:readJson(values['capability-settings'])}:{})}:undefined;
+   print(initRun(directory,{workspace:resolve(values.workspace!),target:values.target&&resolve(values.target),backends:values.backend,runtimeHome:values['runtime-home'],rounds,planning,preview:values.preview&&readJson(values.preview),capabilities}));
+  }
+  else if(command==='select-provider')print(await selectProvider(directory,{timeoutMs:Number(values['timeout-ms'])}));
   else{
    const reference:GoalExecutionReference|undefined=controls.includes(command)?readJson(executionFile(directory)):undefined;
    const connection=await Connection.connect({address:reference?.address??process.env.TEMPORAL_ADDRESS??'localhost:7233'}),client=new Client({connection,namespace:reference?.namespace??process.env.TEMPORAL_NAMESPACE??'default'});
