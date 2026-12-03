@@ -161,16 +161,17 @@ timestamps).
 
 ## Repair evidence
 
-The verified code candidate is `a1c466b225e941b2b692f25429b31c039ee3bdd1`. The commit that adds this section
-changes only this document. The machine-readable results (`parity.json`, `behavior.json`, the walkthrough
-results and the live run's workspace and evidence) are kept with the goal's worker observations, outside this
+The verified code candidate is `2403806de1e8c2807345ddc3f47025be186bf727`. The commit that adds this section
+changes only this document. The machine-readable results (`parity.json`, `behavior.json`, the clean-checkout
+logs and the live runs' commands, results and evidence) are kept with the goal's worker observations, outside this
 repository. The commands above reproduce them.
 
 | Check | Run on | Result |
 |---|---|---|
-| `npm ci`, `npm run typecheck`, `npm run build` | fresh clone of `a1c466b` | all exit 0 |
-| `npm test` | fresh clone of `a1c466b` | 45/45 pass: routing 39, controlled ACP 4, walkthrough 2 |
-| `npm run parity` | `a1c466b` (clean) against reference `19467ebc` | All 6 scenarios identical in Messages requests, ACP client messages and turn results. The continuing and post-rollover scenarios send `session/load` and report `resumed`. 22 verbatim files are identical and the steering text is identical. A one-byte assessor prompt change is detected at both boundaries, and the baseline's prompt is absent. |
-| `npm run behavior` | `a1c466b` (clean) against reference `19467ebc` | 43 scenarios pass on both implementations; no differing outcomes; both exit 0 |
-| README walkthrough and repo-local skill walkthrough (credential-free) | fresh clone of `a1c466b` | `achieved`: 1 work round, 2 assessments, default sessions |
-| Live walkthrough: `npm run walkthrough -- --live --rounds 1` (signed-in Claude account, `opus`, default sessions) | `a1c466b`, disposable slugify workspace and target | `achieved`: 1 work round, 2 assessments, no unsettled effects. Both assessor turns delegated verification through Claude's `Agent` tool (1 call in the first assessment, 2 in the second). The second assessment resumed the first assessment's session: `resumed: true`, same ACP session ID. The worker turn was fresh. The host committed the work round in the target (`Goal direct work round 1: complete`). |
+| `npm ci`, `npm test` | fresh clone of `0309d38` (code identical to `2403806` except a README sentence and the host test's skip condition), no parent package in `node_modules`, no `openspec` on `PATH` | 56/56 pass; the spec check reports 46 specs, 151 requirements, 332 scenarios |
+| `npm run check-specs` with `GOAL_REFERENCE_REPOSITORY` | `2403806` against `19467ebc` | all 46 files byte-identical to the pinned originals |
+| `npm run parity` | `0309d38` code (run on the uncommitted tree that was committed unchanged) against reference `19467ebc` | All 12 scenarios identical in model requests, ACP client messages and turn results (10 Claude, 2 Codex). The continuing and post-rollover scenarios send `session/load` and report `resumed`. 25 verbatim files and the steering text are identical. A one-byte assessor prompt change is detected at both boundaries, and the baseline's prompt is absent. |
+| `npm run behavior` | `2403806` (clean) against reference `19467ebc` | 51 scenarios; 50 pass on both implementations and the standalone-only refusal of other arrangements' host settings passes here and is skipped on the reference; no differing outcomes; both exit 0 |
+| README CLI with prepared files, credential-free (`npm run worker -- <run> --script …`) | fresh clone of `0309d38` | Run 1: `init`, `start`, `status`, `result` (`achieved`, 1 work round, 2 assessments, target tests 4/4), `watch` (`COMPLETED`), `inspect`. Run 2: `start --workflow-id`, `message` (accepted, sequence 1); with `execution.json` removed, a repeated `start` failed and named `recover`; `recover` found the exact running run; `cancel`; `watch` (`CANCELLED`); `result` reports the cancellation; the in-flight host command was gone. `npm run walkthrough`: `achieved`, 1 work round, 2 assessments. The skill uses only commands the README documents. |
+| Live Claude through the CLI with designated planning (`init --planning`, signed-in account, `opus`) | pre-commit source of `4d380c7` | `achieved`: 1 work round, 3 assessments; message accepted; the assessor wrote PLAN.md natively in the planning root |
+| Live Codex through the CLI (`init --backend codex:gpt-6-sol:low --runtime-home ~/.codex`, signed-in ChatGPT account) | `0309d38` | `achieved`: 1 work round, 3 assessments, no unsettled effects; message accepted during the run; account authentication observed; reports accepted through `submit_report`; target commit `Goal direct work round 1: complete`. `gpt-6.2-sol` is refused before any prompt because the pinned adapter advertises no selectable effort for it. |
