@@ -1,13 +1,13 @@
 ---
 name: run-goal
-description: Prepare a first-person GOAL.md with observable achievement evidence and a HANDOFF.md, then run Plain Goal Direct in this repository (Goal Loop on Temporal) through its CLI when the caller authorizes it, and retrieve the run's status, result and evidence. Use for running a goal or the credential-free example with this repository.
+description: Prepare a first-person GOAL.md with observable achievement evidence and a HANDOFF.md, then run Goal Loop in this repository (Goal Loop on Temporal) through its CLI when the caller authorizes it, and retrieve the run's status, result and evidence. Use for running a goal or the credential-free example with this repository.
 ---
 
 # Run a goal with Goal Loop on Temporal
 
 This skill belongs to this repository and uses only its commands and templates. Paths are relative to the
-repository root. The [README](../../../README.md) explains Plain Goal Direct and is the reference for every
-command used here; the commands below are the README's.
+repository root. The [README](../../../README.md) explains the loop. [Setup](../../../docs/SETUP.md) owns the
+operating commands and configuration; use it for the commands in this procedure.
 
 ## 1. Check prerequisites
 
@@ -50,7 +50,12 @@ needs a new run directory.
 Copy [`templates/HANDOFF.md`](../../../templates/HANDOFF.md) to `<workspace>/HANDOFF.md` with starting
 context. By default the assessor keeps the plan in HANDOFF.md and both roles save notes with `write_handoff`.
 If the caller wants the plan in a designated planning location instead, add `--planning <dir>
---planning-instructions <file>` to `init` (README, Configuration).
+--planning-instructions <file>` to `init` ([Setup](../../../docs/SETUP.md#configuration)).
+
+Before launch, identify the verification commands, observations and access the Goal requires. For browser
+work, identify the declared worker preview or admitted observation capability and its prerequisites.
+Record missing access in the handoff; configuration alone does not prove readiness. Reuse valid evidence
+and do not introduce a provider rehearsal merely to prepare a run.
 
 ## 5. Configure the run
 
@@ -59,7 +64,7 @@ npm run goal -- init <run-dir> --workspace <workspace> --target <checkout> --rou
 ```
 
 Choose the work rounds with the caller (default 5). The default backend is `claude:opus:medium` on the
-caller's signed-in Claude account. Add the README's Configuration options for what the caller asks for: other
+caller's signed-in Claude account. Add the Setup guide's Configuration options for what the caller asks for: other
 or several `--backend` values (Codex needs `--runtime-home`), designated planning, `--preview` or
 `--capabilities`.
 

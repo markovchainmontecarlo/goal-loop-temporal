@@ -26,25 +26,21 @@ The host SHALL normalize supported rate-limit and usage-exhaustion evidence befo
 - **THEN** the host SHALL account for AIR tool presentation while preserving tool-call correlation, MCP permission restrictions and native Goal evidence semantics.
 
 ### Requirement: Native recovery ownership follows effect semantics
-Authored turns whose `repository-read` restriction is enforced SHALL use native Activity retry with a provider-limit failure and next-retry delay. Full-access authored turns SHALL be single-attempt and return provider limits and uncertainty to the caller's recovery instead of a native replay. Single-attempt Goal/development operations SHALL compose native timers before their next safe operation.
+Goal turns SHALL be single-attempt and return provider limits and uncertainty to the Workflow. The Workflow SHALL compose native timers before its next safe operation rather than replay possibly effectful work.
 
-#### Scenario: Read-only native retry
-- **WHEN** a repository-read authored agentTurn fails with a recognized provider limit
-- **THEN** native retry retains the same logical call, attempt history and total scheduling bound while using the supported reset delay or 15-minute fallback.
-
-#### Scenario: Full-access authored turn limited
-- **WHEN** a full-access authored turn reports a provider limit after dispatch
+#### Scenario: Full-access Goal turn limited
+- **WHEN** a full-access Goal turn reports a provider limit after dispatch
 - **THEN** the turn returns incomplete with its provider-limit metadata and evidence, without automatic Activity retry.
 
 #### Scenario: Effectful operation interrupted
-- **WHEN** a Goal or development operation reports a limit after possible effects
+- **WHEN** a Goal operation reports a limit after possible effects
 - **THEN** its process settles, the native timer waits, and its existing owner observes retained state before continuation rather than using automatic Activity retry.
 
 ### Requirement: No separate recovery owner
 No separate inference probe, deadline engine, polling service or provider registry SHALL own recovery. Actual business effects SHALL remain governed by their route's uncertainty and settlement contracts.
 
 #### Scenario: Provider limit during effectful work
-- **WHEN** a provider limit interrupts a Goal or development operation
+- **WHEN** a provider limit interrupts a Goal operation
 - **THEN** the route's existing uncertainty and settlement owners govern its effects, with no added recovery service.
 
 ### Requirement: Waiting grants no recovery fact
@@ -54,19 +50,8 @@ A timer firing SHALL permit the existing route's next safe provider operation, n
 - **WHEN** the next safe operation after a timer receives another recognized limit
 - **THEN** waiting continues with the new evidence and no added logical work allowance.
 
-### Requirement: Workflow-local provider waiting preserves independent work
-Within one development execution, provider-dependent stages sharing its selected governed provider SHALL await an already active usage wait before new dispatch. The same Workflow SHALL retain the wait and stage bindings; no cross-execution account coordinator or duplicated native task state SHALL be introduced.
-
-#### Scenario: Sibling task becomes ready
-- **WHEN** another task becomes ready while the selected provider has a pending usage wait
-- **THEN** its provider stage waits without forfeiting its task traversal, while independent non-provider work remains eligible.
-
 ### Requirement: Existing deadlines and native identity remain authoritative
-Authored retry caps and total schedule-to-close bounds SHALL remain native and controlling. Goal turn timeouts and development Activity ceilings SHALL remain per-attempt bounds, not total usage-wait deadlines. Cancellation, persisted execution history and compatible-bundle recovery SHALL retain their existing authority.
-
-#### Scenario: Explicit authored cap ends retry
-- **WHEN** caller-supplied retry or total scheduling bounds end provider-limit retry
-- **THEN** the runner returns incomplete provider-limit evidence without resetting those bounds.
+Activity scheduling bounds SHALL remain native and controlling. Goal turn timeouts SHALL remain per-attempt bounds, not total usage-wait deadlines. Cancellation, persisted execution history and compatible-bundle recovery SHALL retain their existing authority.
 
 #### Scenario: Persisted restart while waiting
 - **WHEN** a waiting execution loses its Worker and the persisted Temporal service is restarted
@@ -74,13 +59,10 @@ Authored retry caps and total schedule-to-close bounds SHALL remain native and c
 
 ## Evidence
 
-Source and test definitions identify the implementation boundary; links do not assert a particular execution result.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-The pinned SDK timeout decoder omits the decoded cause while retaining native timeout history. Failed-Activity heartbeat details carry normalized limit evidence through that timeout using the configured payload converter; recovery does not decode raw failure payloads or emulate deadlines.
-
-- [Provider evidence](../../../../../packages/pipeline/src/provider-limit.mjs).
-- [Native timer composition](../../../../../packages/pipeline/src/provider-wait.ts).
-- [Authored host](../../../../../packages/pipeline/src/authoring-host.ts).
-- [Authored runner](../../../../../packages/pipeline/src/authoring.ts).
-- [Development orchestration](../../../../../packages/pipeline/src/workflows.ts).
-- [Candidate continuation](../../../../../packages/pipeline/src/activities.ts).
+- [ACP and native settings](../../../../../src/agent-acp.mjs)
+- [Goal admission](../../../../../src/goal-workflow-host.ts)
+- [Controlled ACP checks](../../../../../test/acp.test.mjs)
+- [Host and provider selection checks](../../../../../test/host.test.mjs)

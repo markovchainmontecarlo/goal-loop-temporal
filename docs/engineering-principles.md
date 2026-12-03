@@ -260,7 +260,7 @@ the outcome. A timeout, lost connection or failed observation does not establish
 failed, stopped or never occurred. Report the uncertainty and resolve it through the responsible
 owner when the requested outcome requires it; do not silently convert uncertainty into success,
 absence or failure. Do not add approval gates, coordinators, registries or review loops to enforce these
-principles; the Goal workflow's selected preparation stage is the runtime's single plan-review mechanism.
+principles.
 
 Health checks establish actual execution progress, not process existence. Quiet time alone is not a stall.
 Use existing execution controls; do not add a separate monitoring service by default.
@@ -313,7 +313,7 @@ of the documentation” extends the assignment.
 
 Read the applicable principles before choosing or materially revising an approach. During work, investigate existing functionality and dependencies before adding another mechanism. During the existing assessment, consider both progress toward the whole goal and concrete departures from applicable engineering guidance. Reconsider the design as discoveries expose duplication, unnecessary state, shallow interfaces or burdensome coordination.
 
-Name the concrete issue, the simpler sufficient alternative and its practical benefit. Use the existing plan and notes to retain useful decisions, discoveries and remaining uncertainty. The selected preparation stage, with its review rounds and engineering-principles check, is the runtime's single plan-review mechanism; do not add another review stage, agent, gate, score, compliance ledger or report schema beyond it to apply this guidance.
+Name the concrete issue, the simpler sufficient alternative and its practical benefit. Use the existing plan and notes to retain useful decisions, discoveries and remaining uncertainty. Apply this guidance within the existing work–assessment loop; do not add another review stage, agent, gate, score, compliance ledger or report schema to apply it.
 
 Treat explicit requirements as binding and design heuristics as judgment aids. Apply explicit engineering requirements; support findings with concrete evidence and consequences. A stylistic preference alone is not a defect. A possible alternative is not automatically a defect. Do not demand monotonic improvement on every design dimension, or repeatedly refactor completed work in search of theoretical perfection. Address material applicable violations while preserving the accepted outcome; finish when that outcome is achieved and no material violation remains.
 

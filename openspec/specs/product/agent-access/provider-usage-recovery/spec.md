@@ -7,7 +7,7 @@ Preserve accepted agent work across recognized provider rate limits and exhauste
 ## Requirements
 
 ### Requirement: Recognized provider limits suspend dependent work
-Maintained authored agent turns, Direct Goal, Goal Development preparation and native development provider stages SHALL automatically wait on positively identified rate-limit or usage-exhaustion refusals. Waiting SHALL retain acknowledged progress in the same native execution and SHALL NOT consume additional logical calls, work rounds, assessment attempts, task traversals or repair stages.
+Goal turns SHALL automatically wait on positively identified rate-limit or usage-exhaustion refusals. Waiting SHALL retain acknowledged progress in the same native execution and SHALL NOT consume additional work rounds or assessment attempts.
 
 #### Scenario: Opus subscription exhausted
 - **WHEN** a selected Claude account reports exhausted usage during a supported operation
@@ -16,10 +16,6 @@ Maintained authored agent turns, Direct Goal, Goal Development preparation and n
 #### Scenario: Codex API quota exhausted
 - **WHEN** Codex reports exhausted quota without a reset timestamp
 - **THEN** the execution checks again after the fallback interval, preserving any funding or account-action explanation without assuming an automatic reset.
-
-#### Scenario: Authored call allowance is one
-- **WHEN** one admitted turn encounters several recognized limits before completing
-- **THEN** it remains one logical call rather than exhausting maxCalls through availability checks.
 
 ### Requirement: Reset-aware availability timing
 Provider recovery SHALL use a trustworthy future reset or retry-after hint when supplied. Without a usable future hint, the next check SHALL occur after 15 minutes. Repeated recognized limits SHALL schedule further waits without an implicit retry-count cap; cancellation and explicit native retry/total scheduling limits SHALL remain controlling.
@@ -51,18 +47,14 @@ Only evidenced provider rate limits and usage exhaustion SHALL select availabili
 - **THEN** it returns that failure to the existing route without claiming readiness or selecting another account.
 
 ### Requirement: Availability does not settle business effects
-Restored inference availability SHALL NOT prove that an interrupted business operation completed or that repeating it is safe. Existing route-owned observation, writer settlement, candidate authority and manual-effect constraints SHALL govern continuation. This feature SHALL NOT promise exact continuation of an unacknowledged model conversation.
+Restored inference availability SHALL NOT prove that an interrupted business operation completed or that repeating it is safe. Existing route-owned observation, writer settlement, goal authority and effect constraints SHALL govern continuation. This feature SHALL NOT promise exact continuation of an unacknowledged model conversation.
 
 #### Scenario: Limit after an action
 - **WHEN** a provider limit follows a possibly effectful operation
 - **THEN** retained uncertainty reaches the existing recovery owner before further business effects; a successful availability check does not authorize replay.
 
-#### Scenario: Custom assessment host
-- **WHEN** a custom research or manual-assessment host has not composed availability recovery under its own effect policy
-- **THEN** classification remains available but the package does not claim that host automatically resumes through a retry policy it has not adopted.
-
 ### Requirement: Interrupted real work retains its accounting
-A limit after dispatch of effect-capable Direct Goal work SHALL spend its work phase once; waiting SHALL consume no further work round or assessment attempt. Only positive pre-dispatch proof permits same-slot retry; terminal limit metadata or absent tool events SHALL NOT prove no effects. Development source continuation SHALL remain in the same source phase/traversal after retained-state observation without granting another repair stage or waiving unresolved external effects.
+A limit after dispatch of effect-capable Direct Goal work SHALL spend its work phase once; waiting SHALL consume no further work round or assessment attempt. Only positive pre-dispatch proof permits same-slot retry; terminal limit metadata or absent tool events SHALL NOT prove no effects.
 
 #### Scenario: Direct work interrupted once
 - **WHEN** a limit follows actual effects during direct work
@@ -70,8 +62,10 @@ A limit after dispatch of effect-capable Direct Goal work SHALL spend its work p
 
 ## Evidence
 
-Source and test definitions identify the implementation boundary; links do not assert a particular execution result.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-- [Provider guidance](../../../../../packages/pipeline/docs/goal-provider-qualification.md).
-- [Provider limit tests](../../../../../packages/pipeline/tests/provider-limit.test.mjs).
-- [Native authored recovery tests](../../../../../packages/pipeline/tests/authoring-native.test.mjs).
+- [ACP and native settings](../../../../../src/agent-acp.mjs)
+- [Goal admission](../../../../../src/goal-workflow-host.ts)
+- [Controlled ACP checks](../../../../../test/acp.test.mjs)
+- [Host and provider selection checks](../../../../../test/host.test.mjs)

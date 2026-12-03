@@ -19,8 +19,10 @@ Start SHALL validate the checked project and save a new exact execution referenc
 
 ## Evidence
 
-These requirements are derived from current source and test definitions; no native or provider execution is implied by their inclusion.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-- [Package manifest and build scripts](../../../../../packages/pipeline/package.json), [public preparation entry](../../../../../packages/pipeline/index.mjs), [adapter generator](../../../../../packages/pipeline/scripts/patch-codex-acp.mjs).
-- [Resource queue](../../../../../packages/pipeline/src/queue.ts), [runtime probe](../../../../../packages/pipeline/src/runtime-capability.ts), [development Worker](../../../../../packages/pipeline/src/worker.ts), [authored CLI](../../../../../packages/pipeline/tools/agent-workflow.mjs).
-- [CLI tests](../../../../../packages/pipeline/tests/authoring-command.test.mjs), [runtime prerequisites](../../../../../packages/pipeline/tests/runtime-setup.test.mjs), [client checks](../../../../../packages/pipeline/tests/client.test.mjs), [strict installed types](../../../../../packages/pipeline/tests/package-types.test.mjs), [installed qualification](../../../../../packages/pipeline/tests/installed-package.test.mjs), [resource closure](../../../../../packages/pipeline/tests/package-resources.mjs).
+- [Execution identity and controls](../../../../../src/goal-execution.ts)
+- [CLI](../../../../../src/cli.ts)
+- [Native control checks](../../../../../test/cli.test.mjs)
+- [Workflow routing checks](../../../../../test/routing.test.mjs)

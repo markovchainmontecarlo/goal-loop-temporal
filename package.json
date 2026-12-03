@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "OpenSpec Temporal's Plain Goal Direct, extracted: a fixed goal, an assessor and a worker over Claude or Codex ACP, and a bounded Temporal work and assessment loop.",
+  "description": "A fixed goal, an assessor and a worker over Claude or Codex ACP, run as a bounded Temporal work and assessment loop.",
   "engines": {
     "node": ">=22"
   },
@@ -14,8 +14,6 @@
     "goal": "node dist/src/cli.js",
     "walkthrough": "npm run build && node dist/src/walkthrough.js",
     "test": "npm run build && node scripts/check-specs.mjs && node --test --test-concurrency=1 test/*.test.mjs",
-    "parity": "npm run build && node audit/parity.mjs",
-    "behavior": "npm run build && node audit/behavior.mjs",
     "check-specs": "node scripts/check-specs.mjs"
   },
   "dependencies": {

@@ -15,9 +15,10 @@ Aborting a goal watch SHALL detach that observer without canceling the goal. A l
 
 ## Evidence
 
-These links identify inspected code and test definitions; no native control or provider execution was performed for this specification.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-- [Exact execution implementation](../../../../../packages/pipeline/src/goal-execution.ts): startAuthored, recoverAuthored, resolveGoalChain, watchGoalExecution, followRunHistory, goalControl, submitGoalUpdate, readGoalUpdate and inspectGoalMessages own these requirements.
-- [Goal Update handlers](../../../../../packages/pipeline/src/goal-workflow.ts): messageGoal, decideGoal and reassessGoal handlers enforce accepted identities and pending-request rules.
-- [Routing definitions](../../../../../packages/pipeline/tests/goal-workflow-routing.test.mjs): native watch tests cover decision/terminal observation, restart after detach, missing Worker queries, messages and rollover.
-- [Host definitions](../../../../../packages/pipeline/tests/goal-workflow.test.mjs): message-forwarding and inspection tests distinguish injected, uncertain, next-turn and unavailable delivery facts.
+- [Execution identity and controls](../../../../../src/goal-execution.ts)
+- [CLI](../../../../../src/cli.ts)
+- [Native control checks](../../../../../test/cli.test.mjs)
+- [Workflow routing checks](../../../../../test/routing.test.mjs)

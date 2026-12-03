@@ -49,7 +49,7 @@ let server;
 test.before(async()=>{server=await TestWorkflowEnvironment.createLocal({server:{executable:{type:'existing-path',path:temporal}}});address=server.address;});
 test.after(async()=>{await server?.teardown();});
 
-// product/package-and-cli/standard-goal-admission; architecture/goal-workflows/fresh-role-sessions-and-capabilities ("Native local Goal
+// architecture/goal-workflows/confirmed-goal-admission; architecture/goal-workflows/fresh-role-sessions-and-capabilities ("Native local Goal
 // admission", "Scoped canonical planning effects"); experience/agent-access/provider-selection; architecture/agent-access/
 // explicit-adapter-provisioning ("Codex runtime home omitted").
 test('init writes the supported configurations: targetless capability module, designated planning, preview and ordered Claude/Codex backends',()=>{

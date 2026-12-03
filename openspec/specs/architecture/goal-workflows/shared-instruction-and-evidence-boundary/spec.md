@@ -51,28 +51,19 @@ Maintained role prompts SHALL direct agents to compare consequential decisions w
 - **THEN** the role surfaces and reconciles the conflict without silently changing explicit choices.
 
 ### Requirement: Fresh scoped instruction orientation
-Maintained Goal and development role prompts SHALL instruct agents to reread applicable AGENTS.md at each turn or assignment, including reused sessions, and read applicable nested instructions before dependent work. This SHALL use existing prompts and admitted tools without new reading enforcement or changes to goal authority, grants or failure handling.
+Maintained Goal role prompts SHALL instruct agents to reread applicable AGENTS.md at each turn or assignment, including reused sessions, and read applicable nested instructions before dependent work. This SHALL use existing prompts and admitted tools without new reading enforcement or changes to goal authority, grants or failure handling.
 
 #### Scenario: Continuing assessment session
 - **WHEN** the outer loop starts another assessment using a retained provider session
 - **THEN** the new assignment instructs the assessor to reread applicable AGENTS.md rather than rely on remembered instructions.
 
-#### Scenario: Development child assignment
-- **WHEN** a development role begins its accepted assignment
-- **THEN** its prompt instructs it to reread applicable scoped AGENTS.md using admitted tools without expanding its task or effects.
-
 ## Evidence
 
-These are inspected implementation and test definitions, not results from executing them during baseline authoring.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-- [Goal contracts](../../../../../packages/pipeline/src/goal-workflow-contract.ts): goalDocumentProblem, goalWorkflowInputSchema and report/decision/message schemas define admission, authority and bounds.
-- [Goal Workflow](../../../../../packages/pipeline/src/goal-workflow.ts): goalWorkflow, runGoalLoop and Update handlers implement ordering, messages, uncertainty, recovery and rollover.
-- [Goal host](../../../../../packages/pipeline/src/goal-workflow-host.ts): prepareGoalWorkflow, assessmentProblem, workProblem and goalWorkflowTurn implement resource admission, role turns, corroboration and handoff admission.
-- [Working document owner](../../../../../packages/pipeline/src/goal-documents.mjs): handoffPath and writeWorkingDocument implement path protection and atomic saves.
-- [Native timeout policy](../../../../../packages/pipeline/src/native-attempt.ts): nativeAttemptOptions supplies a technical attempt ceiling without a logical budget.
-- [Host tests](../../../../../packages/pipeline/tests/goal-workflow.test.mjs): definitions cover confirmation, role tools, current citations, protected saves, cancellation and capability failures.
-- [Routing tests](../../../../../packages/pipeline/tests/goal-workflow-routing.test.mjs): definitions cover assessment order, decisions, uncertain effects, omitted bounds, messages, failure recovery and rollover.
-- [Native goal test](../../../../../packages/pipeline/tests/goal-workflow-native.test.mjs): defines persisted restart and worker-loss qualification with test-owned ACP behavior; this is not real-provider proof.
-
-- [Fresh role provider and capability tool admission](../../../../../packages/pipeline/src/goal-workflow-provider.mjs).
-- [Maintained work, assessment and independent-review instructions](../../../../../packages/pipeline/src/goal-workflow-prompts.mjs).
+- [Workflow](../../../../../src/goal-workflow.ts)
+- [Host](../../../../../src/goal-workflow-host.ts)
+- [Role instructions](../../../../../src/goal-workflow-prompts.mjs)
+- [Workflow routing checks](../../../../../test/routing.test.mjs)
+- [Controlled turn checks](../../../../../test/acp.test.mjs)

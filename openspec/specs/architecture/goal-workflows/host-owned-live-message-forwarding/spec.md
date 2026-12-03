@@ -26,7 +26,7 @@ For each active turn, the host SHALL observe messages accepted in its current ru
 - **THEN** the delivery record reports next-turn and the durable message remains available to later fresh turns.
 
 ### Requirement: Turn-scoped work warning
-When input `workWarning` `{afterMs, text}` is present (`afterMs` at least 1000 and below `bounds.turnTimeoutMs`), the host SHALL arm one timer per direct work turn when its provider starts and, at `afterMs`, send `text` once over that turn's live control route; the provider SHALL steer it verbatim into the in-flight prompt. Assessment and preparation turns SHALL NOT arm it, and the warning SHALL NOT enter durable messages, the retained request or any prompt.
+When input `workWarning` `{afterMs, text}` is present (`afterMs` at least 1000 and below `bounds.turnTimeoutMs`), the host SHALL arm one timer per direct work turn when its provider starts and, at `afterMs`, send `text` once over that turn's live control route; the provider SHALL steer it verbatim into the in-flight prompt. Assessment turns SHALL NOT arm it, and the warning SHALL NOT enter durable messages, the retained request or any prompt.
 
 #### Scenario: Work turn still active at the due time
 - **WHEN** a direct work turn's prompt is in flight `afterMs` after its provider started
@@ -41,16 +41,11 @@ The host SHALL record one `delivery.jsonl` row per armed turn with `afterMs`, `d
 
 ## Evidence
 
-These are inspected implementation and test definitions, not results from executing them during baseline authoring.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-- [Goal contracts](../../../../../packages/pipeline/src/goal-workflow-contract.ts): goalDocumentProblem, goalWorkflowInputSchema and report/decision/message schemas define admission, authority and bounds.
-- [Goal Workflow](../../../../../packages/pipeline/src/goal-workflow.ts): goalWorkflow, decide, recover and Update handlers implement ordering, messages, uncertainty, recovery and rollover.
-- [Goal host](../../../../../packages/pipeline/src/goal-workflow-host.ts): prepareGoalWorkflow, assessmentProblem, workProblem and goalWorkflowTurn implement resource admission, fresh turns, corroboration and plan-write admission.
-- [Working document owner](../../../../../packages/pipeline/src/goal-documents.mjs): planPath and writeWorkingDocument implement path protection and atomic saves.
-- [Native timeout policy](../../../../../packages/pipeline/src/native-attempt.ts): nativeAttemptOptions supplies a technical attempt ceiling without a logical budget.
-- [Host tests](../../../../../packages/pipeline/tests/goal-workflow.test.mjs): definitions cover confirmation, role tools, current citations, protected saves, cancellation and capability failures.
-- [Routing tests](../../../../../packages/pipeline/tests/goal-workflow-routing.test.mjs): definitions cover assessment order, decisions, uncertain effects, omitted bounds, messages, supervised recovery and rollover.
-- [Native goal test](../../../../../packages/pipeline/tests/goal-workflow-native.test.mjs): defines persisted restart and worker-loss qualification with test-owned ACP behavior; this is not real-provider proof.
-
-- [Fresh role provider and capability tool admission](../../../../../packages/pipeline/src/goal-workflow-provider.mjs).
-- [Maintained work, assessment and independent-review instructions](../../../../../packages/pipeline/src/goal-workflow-prompts.mjs).
+- [Workflow](../../../../../src/goal-workflow.ts)
+- [Host](../../../../../src/goal-workflow-host.ts)
+- [Role instructions](../../../../../src/goal-workflow-prompts.mjs)
+- [Workflow routing checks](../../../../../test/routing.test.mjs)
+- [Controlled turn checks](../../../../../test/acp.test.mjs)

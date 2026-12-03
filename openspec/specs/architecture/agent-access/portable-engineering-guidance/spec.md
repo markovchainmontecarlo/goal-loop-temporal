@@ -20,17 +20,14 @@ Maintained model-backed business assignments SHALL include the complete packaged
 - **WHEN** a consumer uses the installed package without the developer's global AGENTS.md
 - **THEN** the packaged guidance remains available without adding tools or effects.
 
-#### Scenario: Deterministic preparation
-- **WHEN** preparation binds an acknowledged task graph without a model turn
-- **THEN** this instruction-delivery contract does not require introducing an agent or another assessment stage.
-
 ## Evidence
 
-Source and check definitions; execution results remain separate.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-- [Packaged guidance](../../../../../packages/pipeline/docs/engineering-principles.md) and [shared document reader](../../../../../packages/pipeline/src/engineering-guidance.mjs).
-- [Authoring](../../../../../packages/pipeline/src/authoring-provider.mjs), [continuing authoring](../../../../../packages/pipeline/src/authoring-conversations.mjs) and [candidate ACP](../../../../../packages/pipeline/src/candidate-acp.mjs).
-- [Conformance](../../../../../packages/pipeline/src/conformance-provider.mjs), [Goal host](../../../../../packages/pipeline/src/goal-workflow-host.ts), [Goal prompts](../../../../../packages/pipeline/src/goal-workflow-prompts.mjs) and [Supervisor ACP](../../../../../packages/pipeline/src/supervisor-acp.mjs).
-- [Foreground delegation example](../../../../../packages/pipeline/examples/acp-delegation.mjs).
-- [Authoring tests](../../../../../packages/pipeline/tests/authoring.test.mjs), [continuity tests](../../../../../packages/pipeline/tests/authoring-conversations.test.mjs), [candidate tests](../../../../../packages/pipeline/tests/candidate-boundary.test.mjs), [conformance tests](../../../../../packages/pipeline/tests/conformance.test.mjs) and [Supervisor ACP tests](../../../../../packages/pipeline/tests/supervisor-acp.test.mjs).
-- [Deterministic preparation](../../../../../packages/pipeline/tools/prepare-temporal-handoff.mjs) and its [counterexamples](../../../../../packages/pipeline/tests/preparation.test.mjs).
+- [ACP and native settings](../../../../../src/agent-acp.mjs)
+- [Goal admission](../../../../../src/goal-workflow-host.ts)
+- [Controlled ACP checks](../../../../../test/acp.test.mjs)
+- [Host and provider selection checks](../../../../../test/host.test.mjs)
+- [Engineering principles](../../../../../docs/engineering-principles.md)
+- [Guidance loader](../../../../../src/engineering-guidance.mjs)

@@ -1,6 +1,4 @@
-// Controlled ACP checks: goalWorkflowTurn Activities through the real pinned Claude ACP adapter, its MCP tool bridge and the host
-// command, against the scripted loopback model on the credential-free account route (test/turn-harness.mjs). GOAL_IMPLEMENTATION_ROOT
-// selects the built implementation, so the same checks run against this repository (default) and the reference package.
+// Local Goal Loop regression checks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,existsSync} from 'node:fs';
@@ -9,7 +7,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {runScenario,promptText,isRoleRequest,repository} from './turn-harness.mjs';
 
-const root=process.env.GOAL_IMPLEMENTATION_ROOT??repository;
+const root=repository;
 const out=()=>mkdtempSync(join(tmpdir(),'goal-acp-'));
 const goalTools=['mcp__goal__command','mcp__goal__write_handoff','mcp__goal__submit_report'];
 const load={tool:'ToolSearch',input:{query:'select:'+goalTools.join(','),max_results:3}};

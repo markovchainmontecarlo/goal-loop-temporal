@@ -36,11 +36,11 @@ After the agent finishes, the host SHALL stop tool admission and interrupt any o
 
 ## Evidence
 
-These are source and test-definition references. They do not claim executed native recovery or actual-provider qualification during this review.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-- [Goal host](../../../../../packages/pipeline/src/goal-workflow-host.ts): goalWorkflowTurn starts the provider under native-lock.py, propagates cancellation and retains the Activity while owned execution settles.
-- [Native lock owner](../../../../../packages/pipeline/src/native-lock.py): exclusion and inherited writer descriptors follow actual child lifetime; the shared-group owner-loss route settles the process group.
-- [Goal provider](../../../../../packages/pipeline/src/goal-workflow-provider.mjs): goalProviderMain reloads handoff after lock acquisition; runGoalTurn awaits bridge and capability cleanup.
-- [Tool bridge](../../../../../packages/pipeline/src/agent-tool-bridge.mjs): pending handlers remain tracked through stop and close.
-- [Host test definitions](../../../../../packages/pipeline/tests/goal-workflow.test.mjs): predecessor-lock context, descendant cancellation/crash, held handlers after timeout, malformed terminal output and saved-context cases exercise these boundaries with fixtures.
-- [Persisted native test definition](../../../../../packages/pipeline/tests/goal-workflow-native.test.mjs): Worker loss and later observation exercise retained effects without blind repetition using a test-owned ACP agent.
+- [Workflow](../../../../../src/goal-workflow.ts)
+- [Host](../../../../../src/goal-workflow-host.ts)
+- [Role instructions](../../../../../src/goal-workflow-prompts.mjs)
+- [Workflow routing checks](../../../../../test/routing.test.mjs)
+- [Controlled turn checks](../../../../../test/acp.test.mjs)

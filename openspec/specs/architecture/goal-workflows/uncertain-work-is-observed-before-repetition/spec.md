@@ -29,14 +29,14 @@ A turn refused before its prompt was dispatched performed no agent work and SHAL
 - **THEN** the result is marked a pre-dispatch refusal and adds no `native-turn` or `canonical-planning` item; a provider-limited pending phase MAY wait and retry in the same slot; a completed limited prompt, process exit or missing tool events SHALL NOT supply that proof, and dispatched invocations retain conservative uncertainty.
 
 ### Requirement: Conservative native interruption
-Every interrupted effect-capable native turn, including work, assessment, reconciliation, preparation review and targetless goals, SHALL conservatively retain one `native-turn` uncertainty item for its target, or its goal workspace when no target is admitted, even when no final tool event exists. A process exit or missing events SHALL NOT establish settlement. Full provider tools can act beyond any target, so the item covers effects outside committed source.
+Every interrupted effect-capable native turn, including work, assessment and targetless goals, SHALL conservatively retain one `native-turn` uncertainty item for its target, or its goal workspace when no target is admitted, even when no final tool event exists. A process exit or missing events SHALL NOT establish settlement. Full provider tools can act beyond any target, so the item covers effects outside committed source.
 
 #### Scenario: Plain directory work disappears
 - **WHEN** native work on a non-Git target is not acknowledged
 - **THEN** fresh assessment must observe the admitted scope settled before repeating or conflicting with the uncertain action, or declaring achievement.
 
 #### Scenario: Interrupted assessment
-- **WHEN** an assessment or reconciliation turn ends without an acknowledged result
+- **WHEN** an assessment turn ends without an acknowledged result
 - **THEN** it retains one `native-turn` item, and the next assessment investigates it before repeating the action or declaring achievement.
 
 ### Requirement: Interrupted checkout work becomes committed source
@@ -52,16 +52,11 @@ Interrupted work on a Git checkout target SHALL NOT be retained as uncommitted o
 
 ## Evidence
 
-These are inspected implementation and test definitions, not results from executing them during baseline authoring.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-- [Goal contracts](../../../../../packages/pipeline/src/goal-workflow-contract.ts): goalDocumentProblem, goalWorkflowInputSchema and report/decision/message schemas define admission, authority and bounds.
-- [Goal Workflow](../../../../../packages/pipeline/src/goal-workflow.ts): goalWorkflow, decide, recover and Update handlers implement ordering, messages, uncertainty, recovery and rollover.
-- [Goal host](../../../../../packages/pipeline/src/goal-workflow-host.ts): prepareGoalWorkflow, assessmentProblem, workProblem and goalWorkflowTurn implement resource admission, fresh turns, corroboration and plan-write admission.
-- [Working document owner](../../../../../packages/pipeline/src/goal-documents.mjs): planPath and writeWorkingDocument implement path protection and atomic saves.
-- [Native timeout policy](../../../../../packages/pipeline/src/native-attempt.ts): nativeAttemptOptions supplies a technical attempt ceiling without a logical budget.
-- [Host tests](../../../../../packages/pipeline/tests/goal-workflow.test.mjs): definitions cover confirmation, role tools, current citations, protected saves, cancellation and capability failures.
-- [Routing tests](../../../../../packages/pipeline/tests/goal-workflow-routing.test.mjs): definitions cover assessment order, decisions, uncertain effects, omitted bounds, messages, supervised recovery and rollover.
-- [Native goal test](../../../../../packages/pipeline/tests/goal-workflow-native.test.mjs): defines persisted restart and worker-loss qualification with test-owned ACP behavior; this is not real-provider proof.
-
-- [Fresh role provider and capability tool admission](../../../../../packages/pipeline/src/goal-workflow-provider.mjs).
-- [Maintained work, assessment and independent-review instructions](../../../../../packages/pipeline/src/goal-workflow-prompts.mjs).
+- [Workflow](../../../../../src/goal-workflow.ts)
+- [Host](../../../../../src/goal-workflow-host.ts)
+- [Role instructions](../../../../../src/goal-workflow-prompts.mjs)
+- [Workflow routing checks](../../../../../test/routing.test.mjs)
+- [Controlled turn checks](../../../../../test/acp.test.mjs)

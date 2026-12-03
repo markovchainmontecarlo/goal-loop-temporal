@@ -72,16 +72,10 @@ If advertised asynchronous authentication remains unavailable at startup, ACP SH
 
 ## Evidence
 
-- [Governed binding](../../../../../packages/pipeline/src/governed-acp.mjs): `governedProvider` validates pinned host selection.
-- [ACP lifecycle](../../../../../packages/pipeline/src/agent-acp.mjs): `AcpSession` and `runAcpTurn` own negotiation, authentication, selection, output and cleanup.
-- [Tool bridge](../../../../../packages/pipeline/src/agent-tool-bridge.mjs): `createAgentToolBridge` owns authenticated invocation-scoped effects.
-- [Governed transport tests](../../../../../packages/pipeline/tests/governed-acp.test.mjs) and [ACP tests](../../../../../packages/pipeline/tests/authoring-acp.test.mjs) cover fixtures and refusal paths; they are not actual-provider compliance claims.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-- [Candidate policy and ACP boundary](../../../../../packages/pipeline/src/candidate-acp.mjs).
-- [Explicit provider dispatch](../../../../../packages/pipeline/src/provider-dispatch.mjs).
-
-- [Pinned Codex ambient-policy generator](../../../../../packages/pipeline/scripts/patch-codex-acp.mjs) and [native profile assertions](../../../../../packages/pipeline/tests/authoring-acp-native-profile.test.mjs).
-
-- [Claude plan guidance](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan) describes signed-in subscription usage separately from explicitly keyed Console usage. Runtime entitlement and successful inference require separate actual-provider evidence.
-- [Goal admission](../../../../../packages/pipeline/src/goal-workflow-host.ts) and [settings checks](../../../../../packages/pipeline/tests/settings-inspection.test.mjs) define explicit account/API routes and no-fallback admission.
-- [Agent settings guide](../../../../../packages/pipeline/docs/agent-settings.md) documents the startup authentication bound.
+- [ACP and native settings](../../../../../src/agent-acp.mjs)
+- [Goal admission](../../../../../src/goal-workflow-host.ts)
+- [Controlled ACP checks](../../../../../test/acp.test.mjs)
+- [Host and provider selection checks](../../../../../test/host.test.mjs)

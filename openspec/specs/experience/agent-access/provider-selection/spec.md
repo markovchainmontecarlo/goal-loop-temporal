@@ -25,12 +25,12 @@ The caller SHALL select an exact admitted backend or explicitly authorize an ord
 - **WHEN** selection relies on metadata-only discovery
 - **THEN** it reports unknown entitlement or quota as unknown and does not represent discovery as a successful inference.
 
-#### Scenario: Alternating sequence
-- **WHEN** alternating execution uses its separately selected direct and development configurations
-- **THEN** each phase retains its admitted exact backend and does not silently reselect a provider at phase boundaries.
-
 ## Evidence
 
-- [Goal admission and selection](../../../../../packages/pipeline/src/goal-workflow-host.ts).
-- [CLI selection and probe](../../../../../packages/pipeline/tools/agent-workflow.mjs).
-- [Settings and selection tests](../../../../../packages/pipeline/tests/settings-inspection.test.mjs).
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
+
+- [ACP and native settings](../../../../../src/agent-acp.mjs)
+- [Goal admission](../../../../../src/goal-workflow-host.ts)
+- [Controlled ACP checks](../../../../../test/acp.test.mjs)
+- [Host and provider selection checks](../../../../../test/host.test.mjs)

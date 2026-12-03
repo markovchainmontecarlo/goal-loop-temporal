@@ -1,6 +1,4 @@
-// Controlled ACP checks of the restored host routes: targetless runs with a capability module, the built-in preview and a designated
-// planning location. Each drives goalWorkflowTurn Activities through the real Claude ACP adapter against the scripted model
-// (test/turn-harness.mjs); GOAL_IMPLEMENTATION_ROOT selects the built implementation, as in acp.test.mjs.
+// Local Goal Loop regression checks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,existsSync,readdirSync,realpathSync} from 'node:fs';
@@ -8,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {runScenario,isRoleRequest,promptText,repository,capabilityHost,previewHost,planningHost} from './turn-harness.mjs';
 
-const root=process.env.GOAL_IMPLEMENTATION_ROOT??repository;
+const root=repository;
 const out=()=>realpathSync(mkdtempSync(join(tmpdir(),'goal-routes-')));
 const load=tools=>({tool:'ToolSearch',input:{query:'select:'+tools.map(name=>'mcp__goal__'+name).join(','),max_results:tools.length}});
 const submit=input=>({tool:'mcp__goal__submit_report',input});
@@ -24,7 +22,7 @@ const offered=(run,role)=>new Set(run.bodies.filter(isRoleRequest).filter(body=>
 const submissions=directory=>lines(join(directory,'provider.jsonl')).filter(row=>row.type==='report-submission').map(({accepted,reason})=>({accepted,...(reason?{reason}:{})}));
 
 // openspec/specs/architecture/goal-workflows/fresh-role-sessions-and-capabilities: "Assessor requests a capability-module action" and
-// "Native local Goal admission"; architecture/goal-workflows/direct-worker-execution; product/package-and-cli/standard-goal-admission.
+// "Native local Goal admission"; architecture/goal-workflows/direct-worker-execution; architecture/goal-workflows/confirmed-goal-admission.
 test('a targetless run offers workspace reading and capability observe tools to the assessor and capability act tools only to the worker',async()=>{
  const run=await runScenario(root,out(),{host:capabilityHost,turns:[{request:assess},{request:work}],script:{
   assess:[[load(['list_workspace','read_workspace','search_workspace','inventory_status','command','write_handoff','submit_report']),{tool:'mcp__goal__read_workspace',input:{path:'HANDOFF.md'}},{tool:'mcp__goal__inventory_status',input:{}},{tool:'mcp__goal__command',input:{command:'pwd'}},submit(assessment()),done]],

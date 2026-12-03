@@ -2,12 +2,12 @@
 
 ## Purpose
 
-`goalWorkflow`, `development` and `goalDevelopmentWorkflow` progress autonomously until one of three reasons applies. An ordinary failure becomes input to the next permitted step, never an indefinite wait for a person or Supervisor receiver.
+`goalWorkflow` progresses autonomously until one of three reasons applies. An ordinary failure becomes input to the next permitted step, never an indefinite wait for a person.
 
 ## Requirements
 
 ### Requirement: Three terminal reasons
-Each of the three workflows SHALL end only as `achieved`, `exhausted` or settled native cancellation. Authority limitations SHALL be unfinished-work details, not terminal outcomes. Goal achievement SHALL require a valid current assessment with no unresolved required work, effects or binding unsettled graph. Development achievement SHALL require every required task and target completed under delivery policy.
+The workflow SHALL end only as `achieved`, `exhausted` or settled native cancellation. Authority limitations SHALL be unfinished-work details, not terminal outcomes. Goal achievement SHALL require a valid current assessment with no unresolved required work, effects.
 
 #### Scenario: Correctable finding
 - **WHEN** assessment identifies correctable work within accepted authority and a work round remains
@@ -18,12 +18,8 @@ Each of the three workflows SHALL end only as `achieved`, `exhausted` or settled
 - **THEN** the task remains unfinished with the limitation recorded and independent work continues.
 
 
-#### Scenario: Obsolete decomposition is retired
-- **WHEN** an admitted alternating phase boundary retires an unfinished graph
-- **THEN** retirement is neither achievement nor a fourth terminal reason; a current assessment must establish remaining requirements and effects satisfied before achievement, regardless of obsolete native task status.
-
 ### Requirement: Terminal evidence
-`exhausted` SHALL report unfinished tasks, partial deliveries, uncertainty, authority limitations and whether the final assessment was valid, unavailable or prevented. Limitations SHALL identify the affected work and missing information, permission or accepted-authority change when known. Native cancellation SHALL mean the execution settled its owned writers and children.
+`exhausted` SHALL report unfinished requirements, retained work, uncertainty, authority limitations and whether the final assessment was valid, unavailable or prevented. Limitations SHALL identify the affected work and missing information, permission or accepted-authority change when known. Native cancellation SHALL mean the execution settled its owned writers and children.
 
 #### Scenario: Exhausted with unavailable final assessment
 - **WHEN** the final assessment fails
@@ -55,14 +51,17 @@ Every application-controlled outcome SHALL select the next bounded step or a ter
 ### Requirement: Recovery pursues resolution
 Within remaining permitted execution, the workflow SHALL supply failures and relevant retained work to the responsible existing agent or operation for diagnosis and available repair. Logging a failure or advancing unrelated work alone SHALL NOT satisfy this repair obligation. An unsuccessful repair SHALL NOT establish impossibility or grant additional authority.
 
-#### Scenario: Recoverable integration conflict
-- **WHEN** integration identifies conflicting source during development
-- **THEN** the responsible agent receives both source identities and conflict details for a bounded reconciliation opportunity followed by applicable verification and delivery; no additional graph traversal is required.
-
-#### Scenario: Continued incomplete child
-- **WHEN** Goal Development has a remaining work phase after an incomplete child
-- **THEN** assessment and repair receive the failure and retained work context, preserve completed deliveries and pursue an authorized resolution rather than blindly repeating the failed operation.
-
 #### Scenario: Unresolved within allowance
 - **WHEN** permitted repair and execution finish with required work unresolved
 - **THEN** the workflow reports exhausted with attempted repairs and remaining limitations without claiming the problem is inherently unsolvable.
+
+## Evidence
+
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
+
+- [Workflow](../../../../../src/goal-workflow.ts)
+- [Host](../../../../../src/goal-workflow-host.ts)
+- [Role instructions](../../../../../src/goal-workflow-prompts.mjs)
+- [Workflow routing checks](../../../../../test/routing.test.mjs)
+- [Controlled turn checks](../../../../../test/acp.test.mjs)

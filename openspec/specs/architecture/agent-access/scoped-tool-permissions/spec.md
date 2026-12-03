@@ -14,21 +14,6 @@ The system SHALL preserve MCP effect boundaries for host-supplied tools. Explici
 - **WHEN** an agent in an explicitly restricted native mode or on a host-tool route requests an effect outside that restriction or its admitted MCP grant
 - **THEN** the request is denied.
 
-#### Scenario: Native source operations
-
-- **WHEN** a built-in Claude or Codex candidate turn inspects or changes candidate files
-- **THEN** native file and command tools are available; a changed frozen input is reported by the next check rather than denied.
-
-#### Scenario: Unsupported native profile
-
-- **WHEN** a custom profile without native source tools executes a candidate turn
-- **THEN** its existing host candidate file tools remain available without claiming native permission support.
-
-#### Scenario: Images inside the admitted candidate
-
-- **WHEN** a candidate role reads a supported image inside the candidate
-- **THEN** the Read tool returns image pixels without requiring a separate visual-capture binding; pinned visual evidence retains its hash/dimension checks, and source pixels alone do not establish qualified visual comparison.
-
 ### Requirement: Native baseline access
 Native platform baseline access MAY extend beyond any selected restriction; universal ungranted-path isolation SHALL NOT be claimed. Native settings SHALL NOT replace subject-bound observations or browser/MCP effect controls.
 
@@ -80,40 +65,6 @@ Declaring a preview SHALL admit its startup code and browser endpoint with host 
 - **WHEN** a profile selects native restrictions and the target declares a preview
 - **THEN** inspection distinguishes the agent's native restriction from host-authority browser/preview access instead of claiming the endpoint enforces it; a restriction that blocks the agent's connection is reported by the provider itself.
 
-### Requirement: Exact admitted file search
-Host candidate literal Search SHALL accept an explicitly addressed textual file already admitted for exact Read, including reviewed planning snapshots, through the existing file-policy owner. It SHALL search the integrity-validated content, keep bounded continuation, label planning snapshots with their original provenance, snapshot path and hash, and report artifact failures distinctly from no matches. It SHALL NOT grant directory discovery or added effects.
-
-#### Scenario: Reviewed planning lookup
-- **WHEN** a host-tool planner searches a literal in `accepted.planning[].path`
-- **THEN** bounded matches return with the original label, snapshot path and accepted hash.
-
-#### Scenario: Changed pinned snapshot
-- **WHEN** the addressed planning snapshot is missing or its bytes no longer match the accepted hash
-- **THEN** Search returns the existing artifact-specific failure rather than an empty match set.
-
-#### Scenario: Parent directory remains undiscoverable
-- **WHEN** a host-tool role lists or subtree-searches the directory containing an admitted external file
-- **THEN** the request is refused as discovery outside the candidate.
-
-#### Scenario: Git metadata stays outside host tools
-- **WHEN** an addressed file lies under Git metadata or is a specification memlog
-- **THEN** host Search is refused as for Read.
-
-### Requirement: Explicit candidate observation tools
-A governed host SHALL be able to admit a hash-pinned observation module for candidate work. Its observe tools SHALL be exposed to planning, review and source roles alike, using the existing invocation bridge and settled process lifecycle, and the factory SHALL receive the actual role. A caller MAY explicitly select fewer tools; the runtime SHALL NOT infer that restriction from a role.
-
-#### Scenario: Existing reference browser
-- **WHEN** a host selects an observation module for an existing signed-in reference tab
-- **THEN** a candidate session can call that operation alongside its candidate preview without receiving cookies or opening a replacement reference browser.
-
-#### Scenario: Explicit binding and lifecycle
-- **WHEN** a module differs from its admitted hash or collides with a built-in tool
-- **THEN** admission refuses it; admitted calls settle before turn completion, including cancellation, and optional module cleanup runs once.
-
-#### Scenario: Every role receives configured observations
-- **WHEN** the same provider serves planning, review and source work with a configured observation module
-- **THEN** each role receives the observe tools and the factory receives that role.
-
 ### Requirement: Observation evidence boundary
 Host observation tools own their external access; observations are evidence, not permission to claim completion, and declaring observations SHALL NOT copy browser credentials.
 
@@ -127,36 +78,6 @@ Every built-in Claude and Codex role SHALL use the provider's full-access mode b
 #### Scenario: Default source worker
 - **WHEN** either built-in provider starts an implementation or repair assignment without an explicit restriction
 - **THEN** source discovery, commands, edits and screenshot reading are available without per-operation approval.
-
-#### Scenario: Frozen check edited by source work
-- **WHEN** a source turn edits a frozen check file
-- **THEN** its write receipt retains the edit, the following check returns a failed receipt naming the path without running the command, and repair or final-fix receives it instead of the task ending with `Accepted check changed`.
-
-#### Scenario: Frozen change survives final fixes
-- **WHEN** final verification fails and a final-fix-2 write keeps or makes a frozen-input change
-- **THEN** integration refuses the candidate.
-
-#### Scenario: Planner leaves an artifact
-- **WHEN** a planner or reviewer command leaves an untracked non-ignored file in the candidate
-- **THEN** the task ends with the changed-tree refusal and retained evidence.
-
-#### Scenario: Accepted scope edited
-- **WHEN** a source worker edits the live accepted specification, a companion or the br task
-- **THEN** the task ends with `Accepted scope changed` or `Accepted companion changed`; the edit is outside Git delivery and is not reverted.
-
-### Requirement: Frozen-input check receipts
-A source turn that changes a frozen input SHALL be retained; its next check SHALL produce a failed check receipt naming the changed paths without running the command, and the existing check-driven repair phases SHALL consume it. Integration SHALL refuse a candidate whose frozen input is still changed, including on the `unverified-final-fix` route.
-
-#### Scenario: Generation after a frozen edit
-- **WHEN** a source turn changes a frozen input and the target declares a generation command
-- **THEN** the generation command runs without refusing, and the following check reports the changed input.
-
-### Requirement: Tree and authority refusals
-Planning and review stages that change the tree, including through untracked non-ignored artifacts their commands leave, SHALL end the task with the tree refusal and retained evidence. A changed accepted specification, companion or br task SHALL remain an authority refusal.
-
-#### Scenario: Reviewer leaves an artifact
-- **WHEN** a reviewer command leaves an untracked non-ignored file in the candidate
-- **THEN** the task ends with the changed-tree refusal and the artifact is retained.
 
 ### Requirement: Provider-native restrictions
 Restrictions SHALL be selected through provider-native configuration with its actual supported semantics: Codex through its advertised ACP modes (`read-only`, `workspace-write`), whose sandbox and approval policies the pinned adapter sends on every turn; Claude through `sessionMeta` permission rules and `disallowedTools`, `configOptions.mode` and provider settings-file permission rules. Removed restriction fields SHALL fail host validation rather than be silently discarded.
@@ -182,13 +103,10 @@ In sessions with the host command that replaces Bash, an enabled Claude settings
 
 ## Evidence
 
-- [Governed binding](../../../../../packages/pipeline/src/governed-acp.mjs): `governedProvider` validates pinned host selection.
-- [ACP lifecycle](../../../../../packages/pipeline/src/agent-acp.mjs): `AcpSession` and `runAcpTurn` own negotiation, authentication, selection, output and cleanup.
-- [Tool bridge](../../../../../packages/pipeline/src/agent-tool-bridge.mjs): `createAgentToolBridge` owns authenticated invocation-scoped effects.
-- [Governed transport tests](../../../../../packages/pipeline/tests/governed-acp.test.mjs) and [ACP tests](../../../../../packages/pipeline/tests/authoring-acp.test.mjs) cover fixtures and refusal paths; they are not actual-provider compliance claims.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-- [Candidate policy and ACP boundary](../../../../../packages/pipeline/src/candidate-acp.mjs).
-- [Candidate file policy and scoped tools](../../../../../packages/pipeline/src/candidate-tools.mjs) and [worker capability tests](../../../../../packages/pipeline/tests/worker-capabilities.test.mjs).
-- [Explicit provider dispatch](../../../../../packages/pipeline/src/provider-dispatch.mjs).
-
-- [Pinned Codex ambient-policy generator](../../../../../packages/pipeline/scripts/patch-codex-acp.mjs) and [native profile assertions](../../../../../packages/pipeline/tests/authoring-acp-native-profile.test.mjs).
+- [ACP and native settings](../../../../../src/agent-acp.mjs)
+- [Goal admission](../../../../../src/goal-workflow-host.ts)
+- [Controlled ACP checks](../../../../../test/acp.test.mjs)
+- [Host and provider selection checks](../../../../../test/host.test.mjs)

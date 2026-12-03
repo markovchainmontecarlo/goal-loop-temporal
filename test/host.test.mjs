@@ -1,5 +1,4 @@
-// Offline host admission, ordered provider selection and Codex adapter resolution. GOAL_IMPLEMENTATION_ROOT selects the built
-// implementation, so the same checks run against this repository (default) and the reference package.
+// Local Goal Loop regression checks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,realpathSync,existsSync} from 'node:fs';
@@ -9,7 +8,7 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {repository} from './turn-harness.mjs';
 
-const root=process.env.GOAL_IMPLEMENTATION_ROOT??repository;
+const root=repository;
 const {validateGoalHost,resolveGoalProvider,admitGoalInput}=await import(pathToFileURL(join(root,'dist/src/goal-workflow-host.js')).href);
 const {resolveAcpProfile}=await import(pathToFileURL(join(root,'dist/src/agent-acp.mjs')).href);
 const sha256=text=>createHash('sha256').update(text).digest('hex');
@@ -24,7 +23,7 @@ function fixture(){
 }
 const preview={command:{executable:'node',args:['server.js']},origin:'http://127.0.0.1:{port}/'};
 
-// product/package-and-cli/standard-goal-admission; architecture/goal-workflows/fresh-role-sessions-and-capabilities ("Native local Goal
+// architecture/goal-workflows/confirmed-goal-admission; architecture/goal-workflows/fresh-role-sessions-and-capabilities ("Native local Goal
 // admission", "Scoped canonical planning effects": Planning location and eligibility); architecture/development-execution/
 // role-and-ownership-boundaries ("One candidate preview and browser owner").
 test('host admission: target or capability module, preview needs a target, designated planning stays outside protected authority',()=>{
@@ -46,7 +45,7 @@ test('host admission: target or capability module, preview needs a target, desig
  assert.throws(()=>validateGoalHost({resource,workspace:f.workspace,target:f.target,planning:{...planning,cli:join(f.dir,'missing-cli')}}),/Selected planning CLI unavailable/);
 });
 
-test('the standalone host refuses settings of arrangements it does not include',{skip:realpathSync(root)!==realpathSync(repository)&&'reference admits Planned Goal Direct and Goal Development hosts'},()=>{
+test('the standalone host refuses settings of arrangements it does not include',()=>{
  const f=fixture();
  for(const extra of [{preparationReview:{backend:{kind:'acp',agent:'claude',model:'opus',effort:'medium'},instructions:[f.procedure]}},{developmentTemplate:{path:join(f.dir,'template.json'),sha256:'0'.repeat(64)}}])
   assert.throws(()=>validateGoalHost({resource,workspace:f.workspace,target:f.target,...extra}),/Unrecognized key/);

@@ -1,8 +1,5 @@
-/** Drives goalWorkflowTurn Activities of a built implementation root (this repository or the reference package) through the real Claude
- * ACP adapter against the scripted loopback model, on the credential-free account route with the default session policy (assessor
- * continuing, worker fresh). Returns every Anthropic Messages request body the adapter sent and every ACP JSON-RPC message between the
- * runtime and the adapter. Runs reuse one fixed directory, identity and Git dates, so two roots driven in sequence see identical absolute
- * paths and checkout state. */
+/** Controlled role turns through real adapters and scripted loopback models.
+ * Returns model requests, ACP messages and retained turn results. */
 import {cpSync,mkdirSync,readFileSync,rmSync,existsSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -115,7 +112,7 @@ export const isRoleRequest=body=>!!body.stream&&!!body.tools?.length&&!!promptTe
 export const toolSurface=body=>(body.tools??[]).map(tool=>({name:tool.name,description:tool.description,input_schema:tool.input_schema}));
 export const evidenceFiles=directory=>existsSync(directory)?execFileSync('ls',[directory],{encoding:'utf8'}).split('\n').filter(Boolean):[];
 
-/** Restored host routes shared by the controlled checks and the parity oracle. Each returns goal-host fields for runTurns' `host`. */
+/** Host routes shared by the controlled checks. Each returns goal-host fields for runTurns' `host`. */
 const zod=pathToFileURL(createRequire(join(repository,'package.json')).resolve('zod')).href;
 const sha256=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
 /** A targetless run with a pinned domain capability module: one observe tool for every role and one act tool for the worker. */

@@ -1,17 +1,11 @@
 #!/usr/bin/env node
-// Verifies the extracted OpenSpec specifications against openspec/SOURCE.md:
-// index coverage, byte hashes, spec structure, relative links and, when
-// GOAL_REFERENCE_REPOSITORY is set, byte equality with the pinned reference commit.
-import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+// Check local specification structure and links.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const REFERENCE_COMMIT = '19467ebc29c786aca8332635551dfb43abd9e21e';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const openspecDir = join(root, 'openspec');
-const sourcePath = join(openspecDir, 'SOURCE.md');
 const failures = [];
 const fail = (message) => failures.push(message);
 const toPosix = (path) => path.split(sep).join('/');
@@ -25,40 +19,10 @@ function specFiles(dir) {
   });
 }
 
-const source = readFileSync(sourcePath, 'utf8');
-
-// Index rows: | [label](path relative to openspec/) | `original path` | `sha256` | subject |
-const rowPattern = /^\|\s*\[[^\]]*\]\(([^)]+)\)\s*\|\s*`([^`]+)`\s*\|\s*`([0-9a-f]{64})`\s*\|/;
-const rows = new Map();
-for (const line of source.split('\n')) {
-  const match = rowPattern.exec(line);
-  if (!match) continue;
-  const [, linkTarget, original, sha256] = match;
-  const extracted = toPosix(relative(root, join(openspecDir, linkTarget)));
-  if (rows.has(extracted)) fail(`SOURCE.md lists ${extracted} more than once`);
-  rows.set(extracted, { original, sha256 });
-}
-
-// External references resolved by pinned path: `openspec-temporal@19467ebc:<path>`
-const externalReferences = new Set(
-  [...source.matchAll(/openspec-temporal@19467ebc:([^`\s|)]+)/g)].map((match) => match[1]),
-);
 
 const specs = specFiles(join(openspecDir, 'specs')).map((path) => toPosix(relative(root, path)));
-for (const spec of specs) if (!rows.has(spec)) fail(`${spec} is not listed in SOURCE.md`);
 
-for (const [extracted, { original, sha256 }] of rows) {
-  const path = join(root, extracted);
-  if (!existsSync(path)) {
-    fail(`SOURCE.md lists ${extracted}, which does not exist`);
-    continue;
-  }
-  const actual = createHash('sha256').update(readFileSync(path)).digest('hex');
-  if (actual !== sha256) fail(`${extracted}: sha256 ${actual} does not match SOURCE.md ${sha256}`);
-  if (original !== extracted) fail(`${extracted}: pinned original path ${original} differs from the extracted path`);
-}
-
-// Structure of each spec, following the pinned files' conventions.
+// Structure of each local requirement and scenario.
 let requirements = 0;
 let scenarios = 0;
 for (const spec of specs) {
@@ -107,42 +71,19 @@ for (const spec of specs) {
   closeRequirement();
 }
 
-// Relative links resolve in this repository or are recorded as pinned external references.
-for (const file of [...specs, toPosix(relative(root, sourcePath))]) {
+// Relative specification links must resolve in this repository.
+for (const file of specs) {
   const text = readFileSync(join(root, file), 'utf8');
   for (const [, rawTarget] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
     if (/^[a-z][a-z0-9+.-]*:/i.test(rawTarget) || rawTarget.startsWith('#')) continue;
     const target = decodeURIComponent(rawTarget.split('#')[0]);
     if (existsSync(join(root, dirname(file), target))) continue;
     const repositoryPath = posix.normalize(posix.join(posix.dirname(file), target));
-    if (!externalReferences.has(repositoryPath)) {
-      fail(`${file}: link ${rawTarget} resolves to missing ${repositoryPath}, which SOURCE.md does not record as an external reference`);
-    }
+    fail(`${file}: link ${rawTarget} resolves to missing ${repositoryPath}`);
   }
 }
 
-// Byte comparison with the pinned reference commit.
-const referenceRepository = process.env.GOAL_REFERENCE_REPOSITORY;
-if (referenceRepository) {
-  for (const [extracted, { original }] of rows) {
-    if (!existsSync(join(root, extracted))) continue;
-    let pinned;
-    try {
-      pinned = execFileSync('git', ['-C', referenceRepository, 'show', `${REFERENCE_COMMIT}:${original}`], {
-        maxBuffer: 64 * 1024 * 1024,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-    } catch (error) {
-      fail(`${extracted}: cannot read ${original} at ${REFERENCE_COMMIT}: ${String(error.stderr ?? error.message).trim()}`);
-      continue;
-    }
-    if (!pinned.equals(readFileSync(join(root, extracted)))) {
-      fail(`${extracted}: bytes differ from ${original} at ${REFERENCE_COMMIT}`);
-    }
-  }
-}
-
-const summary = { specs: specs.length, requirements, scenarios, referenceCompared: Boolean(referenceRepository) };
+const summary = { specs: specs.length, requirements, scenarios };
 if (failures.length > 0) {
   console.error(`check-specs failed with ${failures.length} problem(s):`);
   for (const failure of failures) console.error(`- ${failure}`);

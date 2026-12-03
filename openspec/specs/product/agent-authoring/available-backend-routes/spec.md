@@ -2,28 +2,29 @@
 
 ## Purpose
 
-Current product contract for available backend routes in agent-authoring. This topic owns the requirements and scenarios below; related areas retain their own contracts.
+Define the provider routes admitted for Goal Loop.
 
 ## Requirements
 
 ### Requirement: Available backend routes
+Goal selections SHALL use ACP. Git-target runs SHALL require a built-in Claude or Codex profile.
+Targetless runs MAY use an explicitly admitted custom ACP profile with the existing scoped host tools.
+The runtime SHALL preserve the exact admitted agent, model, effort and authentication route.
 
-The system SHALL support configured Claude Code harness, OpenAI direct-model and ACP routes without substituting an unadmitted backend.
+#### Scenario: Unsupported target profile
+- **WHEN** a target run selects a custom executable ACP profile or a non-ACP backend
+- **THEN** admission refuses it before provider dispatch.
 
-#### Scenario: Unsupported provider
-
-- **WHEN** host configuration names another harness runtime or direct-model provider
-- **THEN** host validation refuses the configuration.
+#### Scenario: Targetless custom profile
+- **WHEN** a targetless run selects an admitted custom ACP profile and pinned capability module
+- **THEN** admission retains that profile without substituting a built-in provider.
 
 ## Evidence
 
-- [Workflow API](../../../../../packages/pipeline/src/authoring.ts): `createAgentRunner` implements composition, limits, schema validation and uncertainty.
-- [Host admission](../../../../../packages/pipeline/src/authoring-host.ts): `validateAgentHost` and `createAgentActivities` bind grants and native evidence.
-- [Provider routes](../../../../../packages/pipeline/src/authoring-provider.mjs): `runAuthoringProvider` implements fixed adapters and scoped tools.
-- [Source observations](../../../../../packages/pipeline/src/authoring-sources.mjs): `createSourceTools` enforces boundaries and proportional evidence.
-- [Source and adapter tests](../../../../../packages/pipeline/tests/authoring.test.mjs) and [routing tests](../../../../../packages/pipeline/tests/authoring-routing.test.mjs) exercise these contracts; inspection does not assert current execution results.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-- [Attempt artifact inspection](../../../../../packages/pipeline/src/authoring-artifacts.mjs).
-- [Authoring schema and backend controls](../../../../../packages/pipeline/src/authoring-contract.ts).
-- [Owned provider process execution](../../../../../packages/pipeline/src/authoring-process.ts).
-- [Scoped source server](../../../../../packages/pipeline/src/authoring-source-server.mjs).
+- [ACP and native settings](../../../../../src/agent-acp.mjs)
+- [Goal admission](../../../../../src/goal-workflow-host.ts)
+- [Controlled ACP checks](../../../../../test/acp.test.mjs)
+- [Host and provider selection checks](../../../../../test/host.test.mjs)

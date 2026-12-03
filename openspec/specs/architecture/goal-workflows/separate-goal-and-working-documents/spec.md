@@ -25,7 +25,7 @@ Maintained instructions SHALL preserve completed-work evidence in the designated
 - **THEN** it reopens the item with the reason and necessary corrective work rather than erasing its history or accepting the checkmark.
 
 ### Requirement: Designated plan
-Goal instructions SHALL follow the designated plan and its selected procedure, which own its format; the runtime SHALL prescribe no checklist or planning method. With a designated plan location, the working notes SHALL point to it without duplicating it; otherwise the working notes SHALL hold whatever plan the work needs. OpenSpec SHALL NOT be mandatory. Native tasks and immutable execution snapshots SHALL retain execution ownership.
+Goal instructions SHALL follow the designated plan and its selected procedure, which own its format; the runtime SHALL prescribe no checklist or planning method. With a designated plan location, the working notes SHALL point to it without duplicating it; otherwise the working notes SHALL hold whatever plan the work needs. No particular planning method SHALL be mandatory. Native history and retained execution snapshots SHALL retain execution ownership.
 
 #### Scenario: Existing designated plan
 - **WHEN** the assignment selects an existing plan location and procedure
@@ -36,7 +36,7 @@ Goal instructions SHALL follow the designated plan and its selected procedure, w
 - **THEN** Goal instructions follow its designated plan within the existing goal and effect boundaries without automatically installing OpenSpec or creating a competing backlog.
 
 ### Requirement: One shared continuity document
-Direct Goal, Goal Development and alternating hosts SHALL use the same handoff contract: neutral working notes whose format the runtime does not prescribe. Both assessment and work SHALL receive admitted handoff saves, without gaining business actions. Handoff context SHALL reference detailed evidence and retain only information useful for continued work, including successful and failed approaches and reusable commands with prerequisites and observed limits.
+Goal hosts SHALL use the same handoff contract: neutral working notes whose format the runtime does not prescribe. Both assessment and work SHALL receive admitted handoff saves, without gaining business actions. Handoff context SHALL reference detailed evidence and retain only information useful for continued work, including successful and failed approaches and reusable commands with prerequisites and observed limits.
 
 #### Scenario: Useful command discovered
 - **WHEN** an admitted turn establishes a reusable command or corrects a consequential assumption
@@ -48,16 +48,11 @@ Direct Goal, Goal Development and alternating hosts SHALL use the same handoff c
 
 ## Evidence
 
-These are inspected implementation and test definitions, not results from executing them during baseline authoring.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-- [Goal contracts](../../../../../packages/pipeline/src/goal-workflow-contract.ts): goalDocumentProblem, goalWorkflowInputSchema and report/decision/message schemas define admission, authority and bounds.
-- [Goal Workflow](../../../../../packages/pipeline/src/goal-workflow.ts): goalWorkflow, runGoalLoop and Update handlers implement ordering, messages, uncertainty, recovery and rollover.
-- [Goal host](../../../../../packages/pipeline/src/goal-workflow-host.ts): prepareGoalWorkflow, assessmentProblem, workProblem and goalWorkflowTurn implement resource admission, role turns, corroboration and saved-handoff admission.
-- [Working document owner](../../../../../packages/pipeline/src/goal-documents.mjs): handoffPath and writeWorkingDocument implement path protection and atomic saves.
-- [Native timeout policy](../../../../../packages/pipeline/src/native-attempt.ts): nativeAttemptOptions supplies a technical attempt ceiling without a logical budget.
-- [Host tests](../../../../../packages/pipeline/tests/goal-workflow.test.mjs): definitions cover confirmation, role tools, current citations, protected saves, cancellation and capability failures.
-- [Routing tests](../../../../../packages/pipeline/tests/goal-workflow-routing.test.mjs): definitions cover assessment order, decisions, uncertain effects, omitted bounds, messages, failure recovery and rollover.
-- [Native goal test](../../../../../packages/pipeline/tests/goal-workflow-native.test.mjs): defines persisted restart and worker-loss qualification with test-owned ACP behavior; this is not real-provider proof.
-
-- [Role provider and capability tool admission](../../../../../packages/pipeline/src/goal-workflow-provider.mjs).
-- [Maintained work and direct-assessment instructions](../../../../../packages/pipeline/src/goal-workflow-prompts.mjs).
+- [Workflow](../../../../../src/goal-workflow.ts)
+- [Host](../../../../../src/goal-workflow-host.ts)
+- [Role instructions](../../../../../src/goal-workflow-prompts.mjs)
+- [Workflow routing checks](../../../../../test/routing.test.mjs)
+- [Controlled turn checks](../../../../../test/acp.test.mjs)

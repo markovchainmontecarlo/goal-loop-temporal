@@ -1,7 +1,4 @@
-// Plain Goal Direct routing through the real goalWorkflow, ported from the reference
-// packages/pipeline/tests/goal-workflow-routing.test.mjs (openspec-temporal 19467ebc). GOAL_IMPLEMENTATION_ROOT selects the built
-// implementation under test, so the same scenarios run against this repository (default) and the reference package.
-// Not ported: planned preparation, predecessor import and the goal watch CLI, which this example does not include (docs/AUDIT.md).
+// Local native Temporal workflow regression checks.
 import {mkdtempSync,writeFileSync,readFileSync,mkdirSync,symlinkSync,realpathSync} from 'node:fs';import {tmpdir} from 'node:os';
 import test from 'node:test';import assert from 'node:assert/strict';import {join,dirname} from 'node:path';import {createRequire} from 'node:module';
 import {pathToFileURL,fileURLToPath} from 'node:url';
@@ -10,7 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {Worker,bundleWorkflowCode} from '@temporalio/worker';import {TestWorkflowEnvironment} from '@temporalio/testing';import {Context,heartbeat} from '@temporalio/activity';import {ApplicationFailure} from '@temporalio/common';
 const cli=process.env.TEMPORAL_CLI??execFileSync('which',['temporal'],{encoding:'utf8'}).trim();
 const repository=fileURLToPath(new URL('..',import.meta.url));
-const installed=process.env.GOAL_IMPLEMENTATION_ROOT??repository,require=createRequire(join(installed,'package.json'));
+const installed=repository,require=createRequire(join(installed,'package.json'));
 const goal=extra=>'# Goal\n\n## Intent\nI want the state to be done.\n\n## In scope\n- The state.'+(extra??'')+'\n\n## Out of scope\n- Anything else.\n\n## Achievement evidence\n- Observed state.\n';
 const input={resource:{host:'fixture',storage:'/fixture',version:'1'},goalSha256:'a'.repeat(64),backend:{kind:'acp',agent:'fixture',model:'fixture-model',effort:'low'},bounds:{workRounds:2,turnTimeoutMs:10000}};
 const assessment=(decision,extra={})=>({decision,achieved:decision==='achieved'?[{claim:'done',observationIds:['obs-1']}]:[],remaining:decision==='achieved'?[]:['unproven'],progress:decision,scope:{withinScope:true,concerns:[]},effects:[],nextWork:'next',assumptions:[],authority:null,...extra});

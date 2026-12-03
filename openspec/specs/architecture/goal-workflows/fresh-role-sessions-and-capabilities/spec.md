@@ -30,7 +30,7 @@ The host SHALL default to continuing assessors and fresh workers, allowing expli
 - **THEN** the selected policy applies only to that role without changing its tools, goal or effect-recovery rules.
 
 ### Requirement: Assessment responsibilities
-Assessment SHALL receive observation and context tools and no capability-module `act` tools; Goal Development may receive admitted canonical-planning writes. Avoiding business effects during assessment SHALL be a responsibility, and its commands SHALL be tracked as effects.
+Assessment SHALL receive observation and context tools and no capability-module `act` tools; eligible assessment may write admitted planning artifacts. Avoiding business effects during assessment SHALL be a responsibility, and its commands SHALL be tracked as effects.
 
 #### Scenario: Assessor command times out
 - **WHEN** an assessor command times out with an uncertain outcome
@@ -51,15 +51,15 @@ Built-in Codex and Claude local Goal SHALL start sessions in the admitted target
 - **WHEN** a configured provider cannot serve a native Goal target
 - **THEN** admission reports the unavailable capability without claiming equivalent support.
 
-### Requirement: Goal guarantees without native denial
-Goal restoration, readback of the canonical snapshot and uncertainty tracking SHALL carry the guarantees native denial carried before.
+### Requirement: Goal authority and uncertainty
+Goal restoration, readback of the canonical snapshot and uncertainty tracking SHALL preserve fixed authority and retained uncertainty.
 
 #### Scenario: Interrupted assessment
 - **WHEN** an assessment turn with full native tools ends before acknowledgment
 - **THEN** it leaves one native-turn effect that the next assessment observes before work or achievement.
 
 ### Requirement: Proportionate native role boundaries
-Native assessment commands SHALL observe and verify as a responsibility; explicitly admitted development planning may write only admitted planning artifacts as a responsibility. Protected goal authority SHALL be restored from the confirmed bytes, and atomic context tools own working-document saves. Every interrupted effect-capable turn SHALL leave a conservative native-turn effect for the next assessment to observe.
+Native assessment commands SHALL observe and verify as a responsibility; explicitly admitted planning may write only admitted planning artifacts as a responsibility. Protected goal authority SHALL be restored from the confirmed bytes, and atomic context tools own working-document saves. Every interrupted effect-capable turn SHALL leave a conservative native-turn effect for the next assessment to observe.
 
 #### Scenario: Protected context write
 - **WHEN** native work overwrites goal authority
@@ -96,63 +96,25 @@ Missing sessions, context rollover or unverified transcript suffixes SHALL rebui
 - **THEN** the turn refuses before any prompt is dispatched and the selected account, provider and model are never substituted.
 
 ### Requirement: Scoped canonical planning effects
-Development planning and reconciliation SHALL write only admitted planning artifacts as a responsibility stated by the eligibility prompt and tracked by effect evidence. They SHALL NOT edit application source, change frozen checks, mutate native tasks or launch other workflows. Direct worker planning ownership SHALL remain unchanged outside development phases.
-
-#### Scenario: Planning artifact write
-- **WHEN** a development assessor creates or updates an admitted OpenSpec change
-- **THEN** it writes those planning artifacts, and the independent reviewer reads the reviewed canonical snapshot.
-
-#### Scenario: Alternating canonical writer
-- **WHEN** sequential alternating phases share a canonical change
-- **THEN** direct work writes it in direct phases and admitted development planning/reconciliation writes it in development phases, without overlapping writers or candidate edits to the external change.
+Eligible assessment SHALL write only admitted planning artifacts and SHALL leave the application and
+fixed acceptance checks unchanged. The planning location SHALL be explicit and exclude protected
+Goal, handoff and evidence paths. Unsettled uncertainty and final assessment SHALL admit no new planning effects.
 
 #### Scenario: Planning location and eligibility
-- **WHEN** development planning is admitted
-- **THEN** its canonical location is explicit, matches the direct canonical change in alternation, excludes protected paths, and planning is not eligible while uncertainty remains unresolved or an accepted graph remains open. Final assessment may reconcile admitted canonical records after settled development delivery without granting another work phase or changing fixed goal authority.
+- **WHEN** a designated planning location is configured and assessment can dispatch work
+- **THEN** the assessor saves a usable plan there before the handoff; its path and instructions are retained in turn context.
 
-#### Scenario: Missing skill or capability
-- **WHEN** selected planning/review instructions or required capabilities are unavailable
-- **THEN** preparation reports the concrete prerequisite before task creation rather than claiming that planning/review ran.
-
-### Requirement: Explicit host verification operations
-The package SHALL supply an optional local-verification example through the existing pinned Goal capability module. Verification actions SHALL select host-defined named operations rather than agent-supplied shell text and use existing host process/effect ownership. Adoption SHALL be explicit and SHALL NOT change ordinary command permissions or supply assessor action tools.
-
-#### Scenario: Worker invokes local browser smoke verification
-- **WHEN** a worker invokes the example's admitted browser smoke operation
-- **THEN** the host runs a bounded disposable local HTTP/browser interaction, retains its result and screenshot in existing turn evidence, and settles its owned resources before reporting success.
-
-#### Scenario: Unadmitted operation or free-form command
-- **WHEN** an agent requests an unknown operation or supplies executable text instead of the admitted named selection
-- **THEN** the verification tool refuses it without starting that command.
-
-#### Scenario: Assessor inspects verification evidence
-- **WHEN** the assessor evaluates a worker's verification result
-- **THEN** it can read trusted smoke artifacts and actual screenshot pixels without receiving the action tool; candidate-controlled check output remains a worker claim. When ordinary admitted tools cannot observe the live preview, a separate admitted observe operation is required, including for Goal Development.
-
-#### Scenario: Browser or command prerequisite is unavailable
-- **WHEN** an admitted verification operation cannot start its configured executable, browser or disposable service
-- **THEN** its failed or uncertain result identifies the operation and error through existing evidence rather than claiming readiness or widening ordinary command grants.
-
-#### Scenario: Host privilege is explicit
-- **WHEN** a caller adopts or extends the example to execute application checks
-- **THEN** setup states that host operations execute with the host user's authority, including any selected candidate-controlled code, and that the capability module pin does not isolate or freeze that code.
-
-#### Scenario: Interrupted verification
-- **WHEN** verification is cancelled or interrupted before its effects are acknowledged
-- **THEN** existing process settlement and uncertain-effect evidence govern recovery, without repeating the operation solely because its result was lost.
+#### Scenario: Missing planning procedure
+- **WHEN** configured planning instructions are unreadable
+- **THEN** admission identifies the unavailable path instead of claiming the procedure was supplied.
 
 ## Evidence
 
-These are inspected implementation and test definitions, not results from executing them during baseline authoring.
+These local implementation and test definitions identify the contract owners. Their presence does not
+establish a current passing run or live-provider qualification.
 
-- [Goal contracts](../../../../../packages/pipeline/src/goal-workflow-contract.ts): goalDocumentProblem, goalWorkflowInputSchema and report/decision/message schemas define admission, authority and bounds.
-- [Goal Workflow](../../../../../packages/pipeline/src/goal-workflow.ts): goalWorkflow, runGoalLoop and Update handlers implement ordering, messages, uncertainty, recovery and rollover.
-- [Goal host](../../../../../packages/pipeline/src/goal-workflow-host.ts): prepareGoalWorkflow, assessmentProblem, workProblem and goalWorkflowTurn implement resource admission, role turns, corroboration and saved-handoff admission.
-- [Working document owner](../../../../../packages/pipeline/src/goal-documents.mjs): handoffPath and writeWorkingDocument implement path protection and atomic saves.
-- [Native timeout policy](../../../../../packages/pipeline/src/native-attempt.ts): nativeAttemptOptions supplies a technical attempt ceiling without a logical budget.
-- [Host tests](../../../../../packages/pipeline/tests/goal-workflow.test.mjs): definitions cover confirmation, role tools, current citations, protected saves, cancellation and capability failures.
-- [Routing tests](../../../../../packages/pipeline/tests/goal-workflow-routing.test.mjs): definitions cover assessment order, decisions, uncertain effects, omitted bounds, messages, failure recovery and rollover.
-- [Native goal test](../../../../../packages/pipeline/tests/goal-workflow-native.test.mjs): defines persisted restart and worker-loss qualification with test-owned ACP behavior; this is not real-provider proof.
-
-- [Role provider and capability tool admission](../../../../../packages/pipeline/src/goal-workflow-provider.mjs).
-- [Maintained work and direct-assessment instructions](../../../../../packages/pipeline/src/goal-workflow-prompts.mjs).
+- [Workflow](../../../../../src/goal-workflow.ts)
+- [Host](../../../../../src/goal-workflow-host.ts)
+- [Role instructions](../../../../../src/goal-workflow-prompts.mjs)
+- [Workflow routing checks](../../../../../test/routing.test.mjs)
+- [Controlled turn checks](../../../../../test/acp.test.mjs)
