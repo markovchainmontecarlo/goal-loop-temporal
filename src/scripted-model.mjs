@@ -4,17 +4,25 @@
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
 import {mkdirSync,writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {homedir} from 'node:os';
 
 /** The credential-free account route. On an account profile the runtime removes API keys and base-URL overrides from the adapter's
  * environment, so the disposable HOME's Claude user settings point Claude Code at the scripted model, and a placeholder subscription
  * token gives the session an account identity. That identity is what lets assessor sessions continue, as they do by default.
+ * PLAYWRIGHT_BROWSERS_PATH keeps the caller's installed browsers reachable for a declared preview.
  * Returns the environment variables to apply to the Worker process. */
 export function scriptedAccount(home,url){
  mkdirSync(join(home,'.claude'),{recursive:true});
  writeFileSync(join(home,'.claude','settings.json'),JSON.stringify({env:{ANTHROPIC_BASE_URL:url}},null,2)+'\n');
- return {HOME:home,CLAUDE_CODE_OAUTH_TOKEN:'scripted-local-only',CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1'};
+ // The disposable HOME would hide the installed Playwright browsers that a declared preview launches; keep their native location.
+ const browsers=process.env.PLAYWRIGHT_BROWSERS_PATH??join(homedir(),...(process.platform==='darwin'?['Library','Caches']:process.platform==='win32'?['AppData','Local']:['.cache']),'ms-playwright');
+ return {HOME:home,CLAUDE_CODE_OAUTH_TOKEN:'scripted-local-only',CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1',PLAYWRIGHT_BROWSERS_PATH:browsers};
 }
+
+/** A shipped example script name (achieved, exhausted) or a script file path. */
+export const scriptPath=script=>/[\\/]|\.json$/.test(script)?resolve(script):fileURLToPath(new URL('../../examples/slugify/scripts/'+script+'.json',import.meta.url));
 
 const ROLE_MARKERS={assess:'You are the independent assessment agent for one turn of a durable goal workflow.',work:'Work toward the confirmed goal within the user\'s explicit constraints and execution limits.'};
 const text=content=>typeof content==='string'?content:(content??[]).map(block=>block.type==='text'?block.text:'').join('');

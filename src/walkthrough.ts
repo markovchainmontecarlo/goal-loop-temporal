@@ -1,19 +1,18 @@
 /** One foreground command that runs a Plain Goal Direct goal end to end: by default the slugify example in a disposable workspace and Git
- * target, or an existing --workspace (GOAL.md, HANDOFF.md) and --target checkout. It writes the run directory's native configuration, owns an ephemeral Temporal dev server, runs the same Worker and start path as `npm run worker` and
- * `npm run goal`, waits for the Goal result, prints it with its evidence locations and shuts everything down.
+ * target, or an existing --workspace (GOAL.md, HANDOFF.md) and --target checkout. It writes the run directory's configuration with `goal init`, owns an ephemeral Temporal dev server, runs the same Worker and start path as `npm run worker` and
+ * `npm run goal -- start`, waits for the Goal result, prints it with its evidence locations and shuts everything down.
  * Both routes use the Claude account profile and the default sessions (assessor continuing, worker fresh).
  * Default: credential-free, through the real Claude ACP adapter against the scripted loopback model. --live: the signed-in Claude account. */
 import {TestWorkflowEnvironment} from '@temporalio/testing';
 import {cpSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync,readdirSync,statSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {createGoalWorker} from './worker.js';
-import {startGoal} from './cli.js';
-import {startScriptedModel,scriptedAccount} from './scripted-model.mjs';
+import {initRun,startGoal} from './cli.js';
+import {startScriptedModel,scriptedAccount,scriptPath} from './scripted-model.mjs';
 import type {GoalWorkflowResult} from './goal-workflow-host.js';
 
 const {values}=parseArgs({options:{live:{type:'boolean',default:false},script:{type:'string',default:'achieved'},rounds:{type:'string'},out:{type:'string'},workspace:{type:'string'},target:{type:'string'},model:{type:'string'},effort:{type:'string'}}});
@@ -34,20 +33,14 @@ if(!values.target){
 }
 
 // 2. The run directory's native configuration: agent host, goal host and Goal input with the bound GOAL.md hash.
-const resource={host:'local',storage:out,version:'goal-loop-temporal-v1'};
-const profile={id:'claude',builtin:'claude',authentication:{mode:'existing',expectedKind:'account'}};
-const backend={kind:'acp',agent:'claude',model:values.model??(live?'opus':'claude-sonnet-4-6'),effort:values.effort??'medium'};
+initRun(out,{workspace,target,model:values.model??(live?'opus':'claude-sonnet-4-6'),effort:values.effort,rounds});
 const write=(name:string,value:unknown)=>writeFileSync(join(out,name),JSON.stringify(value,null,2)+'\n');
-write('host.json',{resource,sources:[{id:'workspace',path:workspace},{id:'target',path:target}],backends:[backend],evidenceRoot:join(out,'agent-evidence'),acpProfiles:[profile]});
-write('goal-host.json',{resource,workspace,target});
-write('input.json',{resource,goalSha256:createHash('sha256').update(readFileSync(join(workspace,'GOAL.md'))).digest('hex'),backend,...(rounds===undefined?{}:{bounds:{workRounds:rounds}})});
 
 // 3. Ephemeral Temporal server owned by this command (started before the credential-free environment below applies).
 const env=await TestWorkflowEnvironment.createLocal({server:{executable:{type:'existing-path',path:temporal}}});
 // 4. Credential-free route: a disposable HOME whose Claude settings point the adapter at the scripted loopback model (scriptedAccount).
 // --script names a shipped example script (achieved, exhausted) or a script file path.
-const scriptPath=/[\\/]|\.json$/.test(values.script)?resolve(values.script):join(example,'scripts',values.script+'.json');
-const model=live?undefined:await startScriptedModel(JSON.parse(readFileSync(scriptPath,'utf8')));
+const model=live?undefined:await startScriptedModel(JSON.parse(readFileSync(scriptPath(values.script),'utf8')));
 if(model)Object.assign(process.env,scriptedAccount(home,model.url));
 
 // 5. The same Worker and start path, then the Goal result.

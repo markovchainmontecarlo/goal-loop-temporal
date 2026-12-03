@@ -1,6 +1,6 @@
 /** Builds the reference implementation (openspec-temporal packages/pipeline at the audited commit) into a disposable directory, reading
- * the reference repository only through `git archive`. The Claude path needs only TypeScript output and the native lock helper; the
- * package's Codex patch, schema generation and Workflow bundle steps are not run. */
+ * the reference repository only through `git archive`. It runs the TypeScript build, the native lock helper copy and the Codex adapter
+ * patch; the package's schema generation and Workflow bundle steps are not used by these comparisons. */
 import {execFileSync} from 'node:child_process';
 import {copyFileSync,existsSync,mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -17,6 +17,7 @@ export function referenceRoot({repository=process.env.GOAL_REFERENCE_REPOSITORY,
  execFileSync('npm',['ci','--ignore-scripts','--no-audit','--no-fund'],{cwd:root,stdio:'inherit'});
  execFileSync(join(root,'node_modules/.bin/tsc'),['-p','tsconfig.json'],{cwd:root,stdio:'inherit'});
  copyFileSync(join(root,'src/native-lock.py'),join(root,'dist/src/native-lock.py'));
+ execFileSync(process.execPath,['scripts/patch-codex-acp.mjs'],{cwd:root,stdio:'inherit'});
  if(!existsSync(join(root,'dist/src/goal-workflow-host.js')))throw Error('Reference build incomplete: '+root);
  return root;
 }

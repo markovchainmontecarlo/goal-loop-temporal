@@ -35,8 +35,9 @@ export const goalInput=goal=>({resource,goalSha256:goal.sha256,backend,bounds:{w
 
 /** Run a sequence of turns in one prepared run. Each turn is {request,identity?}; `request` is the GoalTurnRequest without input, goal
  * and checkpoint. A turn's acknowledged checkpoint is carried into the next turn of the same role, as the Workflow carries it.
- * `script` is the scripted-model script for the whole sequence. */
-export async function runTurns(root,prepared,{turns,script}){
+ * `script` is the scripted-model script for the whole sequence. `host(prepared)` returns goal-host fields that replace the default
+ * {resource,workspace,target}; target:undefined selects a targetless run. */
+export async function runTurns(root,prepared,{turns,script,host}){
  const {workspace,target,home,goal,out}=prepared;
  const require=createRequire(join(root,'package.json'));
  // The implementation's own @temporalio/testing, so Context.current() resolves in that root's @temporalio/activity.
@@ -48,7 +49,8 @@ export async function runTurns(root,prepared,{turns,script}){
  Object.assign(process.env,scriptedAccount(home,model.url),{GIT_AUTHOR_DATE:DATE,GIT_COMMITTER_DATE:DATE,GOAL_ACP_CAPTURE:capture,NODE_OPTIONS:'--import '+pathToFileURL(recorder).href});
  for(const key of ['PIPELINE_WRITER_LOCK_FDS','ANTHROPIC_API_KEY','ANTHROPIC_BASE_URL'])delete process.env[key];
  try{
-  const activities=createGoalWorkflowActivities({resource,workspace,target},{resource,sources:[{id:'workspace',path:workspace},{id:'target',path:target}],backends:[backend],evidenceRoot:join(out,'agent-evidence'),acpProfiles:[profile]});
+  const goalHost=Object.fromEntries(Object.entries({resource,workspace,target,...host?.(prepared)}).filter(([,value])=>value!==undefined));
+  const activities=createGoalWorkflowActivities(goalHost,{resource,sources:[{id:'workspace',path:workspace},...(goalHost.target?[{id:'target',path:target}]:[])],backends:[backend],evidenceRoot:join(out,'agent-evidence'),acpProfiles:[profile]});
   const results=[],checkpoints={};
   for(const [index,{request,identity={workflowId:'goal-parity',runId:'run-parity',activityId:String(index+1),attempt:1}}] of turns.entries()){
    const env=new MockActivityEnvironment({workflowExecution:{workflowId:identity.workflowId,runId:identity.runId},activityId:identity.activityId,attempt:identity.attempt,heartbeatTimeoutMs:0});
@@ -65,9 +67,9 @@ export async function runTurns(root,prepared,{turns,script}){
 // any prompt, so the sequence is rerun from a fresh preparation (at most twice) and the reruns are returned.
 const startup=/authentication identity could not be established during adapter startup/;
 /** prepare(out) and runTurns() with that bounded rerun. `turns` may be a function of the prepared run. */
-export async function runScenario(root,out,{turns,script,handoff}){
+export async function runScenario(root,out,{turns,script,handoff,host}){
  for(let attempt=1;;attempt++){
-  const prepared=prepare(out,{handoff}),run=await runTurns(root,prepared,{turns:typeof turns==='function'?turns(prepared):turns,script});
+  const prepared=prepare(out,{handoff}),run=await runTurns(root,prepared,{turns:typeof turns==='function'?turns(prepared):turns,script,host});
   if(attempt<3&&run.results.some(row=>startup.test(row.reason??'')))continue;
   return {...run,prepared,reruns:attempt-1};
  }
@@ -85,3 +87,28 @@ export function promptText(body){
 export const isRoleRequest=body=>!!body.stream&&!!body.tools?.length&&!!promptText(body);
 export const toolSurface=body=>(body.tools??[]).map(tool=>({name:tool.name,description:tool.description,input_schema:tool.input_schema}));
 export const evidenceFiles=directory=>existsSync(directory)?execFileSync('ls',[directory],{encoding:'utf8'}).split('\n').filter(Boolean):[];
+
+/** Restored host routes shared by the controlled checks and the parity oracle. Each returns goal-host fields for runTurns' `host`. */
+const zod=pathToFileURL(createRequire(join(repository,'package.json')).resolve('zod')).href;
+const sha256=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
+/** A targetless run with a pinned domain capability module: one observe tool for every role and one act tool for the worker. */
+export function capabilityHost({out,workspace}){
+ const module=join(out,'capabilities.mjs');
+ writeFileSync(module,`import {z} from ${JSON.stringify(zod)};
+import {appendFileSync} from 'node:fs';
+import {join} from 'node:path';
+export default ({role,workspace,settings})=>({
+ observe:{inventory_status:{description:'Report the current inventory count.',input:z.object({}),run:()=>({role,count:settings.count})}},
+ act:{record_delivery:{description:'Record one delivery in the inventory log.',input:z.object({item:z.string()}),run:({item})=>{appendFileSync(join(workspace,'deliveries.log'),item+'\\n');return {recorded:item};}}}
+});
+`);
+ return {target:undefined,capabilities:{module,sha256:sha256(module),settings:{count:3}}};
+}
+/** A target with a declared local preview: a loopback HTTP server on the host-chosen port. */
+export const previewHost=()=>({preview:{command:{executable:process.execPath,args:['-e',"require('node:http').createServer((q,s)=>s.end('slugify preview')).listen(Number(process.env.PORT),'127.0.0.1')"]},origin:'http://127.0.0.1:{port}/'}});
+/** A target with a designated planning location outside the target and workspace, admitting PLAN.md under the given procedure. */
+export function planningHost({out}){
+ const root=join(out,'planning'),procedure=join(out,'planning-procedure.md');
+ mkdirSync(root,{recursive:true});writeFileSync(procedure,'# Planning procedure\n\nKeep PLAN.md as a short checklist of remaining work.\n');
+ return {planning:{root,artifacts:['PLAN.md'],instructions:[procedure]}};
+}

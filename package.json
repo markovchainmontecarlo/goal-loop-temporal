@@ -3,12 +3,12 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "OpenSpec Temporal's Plain Goal Direct, extracted: a fixed goal, an assessor and a worker over Claude ACP, and a bounded Temporal work and assessment loop.",
+  "description": "OpenSpec Temporal's Plain Goal Direct, extracted: a fixed goal, an assessor and a worker over Claude or Codex ACP, and a bounded Temporal work and assessment loop.",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json && node -e \"require('node:fs').copyFileSync('src/native-lock.py','dist/src/native-lock.py')\"",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json && node -e \"require('node:fs').copyFileSync('src/native-lock.py','dist/src/native-lock.py')\" && node scripts/patch-codex-acp.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "worker": "npm run build && node dist/src/worker.js",
     "goal": "node dist/src/cli.js",
@@ -19,14 +19,17 @@
   },
   "dependencies": {
     "@agentclientprotocol/claude-agent-acp": "0.97.0",
+    "@agentclientprotocol/codex-acp": "2.2.2",
     "@agentclientprotocol/sdk": "1.9.0",
     "@modelcontextprotocol/sdk": "1.32.1",
+    "@openai/codex": "0.160.1",
     "@temporalio/activity": "1.24.0",
     "@temporalio/client": "1.24.0",
     "@temporalio/common": "1.24.0",
     "@temporalio/testing": "1.24.0",
     "@temporalio/worker": "1.24.0",
     "@temporalio/workflow": "1.24.0",
+    "playwright-core": "1.63.0",
     "zod": "4.6.5"
   },
   "devDependencies": {

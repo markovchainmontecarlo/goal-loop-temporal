@@ -4,6 +4,8 @@ import {Client,Connection} from '@temporalio/client';
 import {readFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {parseArgs} from 'node:util';
+import {startScriptedModel,scriptedAccount,scriptPath} from './scripted-model.mjs';
 import {createGoalWorkflowActivities,validateGoalHost,type GoalHostOptions} from './goal-workflow-host.js';
 import {agentTaskQueue,type AgentHostOptions} from './authoring-host.js';
 
@@ -21,11 +23,15 @@ export async function createGoalWorker({connection,client,directory}:{connection
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const directory=resolve(process.argv[2]??'');
- if(!process.argv[2]){console.error('usage: npm run worker -- <run-directory>');process.exit(2);}
+ const {positionals,values}=parseArgs({allowPositionals:true,options:{script:{type:'string'}}});
+ if(positionals.length!==1){console.error('usage: npm run worker -- <run-directory> [--script <achieved|exhausted|file.json>]');process.exit(2);}
+ const directory=resolve(positionals[0]);
+ // --script: credential-free turns through the real Claude adapter against the scripted loopback model, in a disposable HOME under the run directory.
+ const model=values.script?await startScriptedModel(JSON.parse(readFileSync(scriptPath(values.script),'utf8'))):undefined;
+ if(model)Object.assign(process.env,scriptedAccount(join(directory,'home'),model.url));
  const address=process.env.TEMPORAL_ADDRESS??'localhost:7233';
  const connection=await NativeConnection.connect({address}),clientConnection=await Connection.connect({address});
  const {worker,taskQueue}=await createGoalWorker({connection,client:new Client({connection:clientConnection}),directory});
  console.log(`Worker polling ${taskQueue} on ${address}. Stop with Ctrl-C.`);
- try{await worker.run();}finally{await clientConnection.close();await connection.close();}
+ try{await worker.run();}finally{await clientConnection.close();await connection.close();await model?.close();}
 }

@@ -7,7 +7,7 @@
  * Every git/native exit status is checked; failures throw with the native detail.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { realpathSync } from 'node:fs';
@@ -59,6 +59,16 @@ function writeWorktreeTree(worktreePath, head) {
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
+}
+
+/**
+ * Identity of the complete current worktree content (tracked, untracked, binary, deletions;
+ * ignored files excluded), computed without touching the worktree index. Check and review
+ * receipts bind to this tree so receipts identify the exact candidate and its policy-qualified outcome.
+ */
+export function worktreeTree(worktreePath) {
+  if (!existsSync(worktreePath)) throw new Error(`Candidate worktree ${worktreePath} does not exist`);
+  return writeWorktreeTree(worktreePath, resolveCommit(worktreePath, 'HEAD'));
 }
 
 /** Canonical top-level path of the checkout or side worktree containing `path`. */

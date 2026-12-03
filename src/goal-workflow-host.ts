@@ -6,7 +6,7 @@ import {join,isAbsolute,dirname,relative} from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
-import {z,resourceSchema} from './authoring-contract.js';
+import {z,resourceSchema,type Json} from './authoring-contract.js';
 import {validateAgentHost,type AgentHostOptions,type AcpProfile} from './authoring-host.js';
 import {attemptDirectory} from './authoring-artifacts.mjs';
 import {executeProviderChild} from './authoring-process.js';
@@ -18,13 +18,14 @@ import {goalWorkflowInputSchema,goalDocumentProblem,assessmentReportSchema,workR
 import {assessmentCanWork} from './goal-workflow-contract.js';
 import {checkoutRoot,writerLock} from '../tools/execution-candidates.mjs';
 import {runDeliveryCommand} from '../tools/hosted-delivery.mjs';
-import {savedGoalPlanProblem} from '../tools/goal-preparation.mjs';
+import {canonicalPlanningPath,planningArtifacts,savedGoalPlanProblem} from '../tools/goal-preparation.mjs';
+import {previewSchema} from '../tools/candidate-environment.mjs';
 import {uncertainEffects} from './goal-effect-evidence.mjs';
 import {handoffPath} from './goal-documents.mjs';
 import {followRunHistory,goalMessagesInHistory} from './goal-execution.js';
 export {workPrompt,assessmentPrompt,assessmentReviewPolicy,goalPrinciples,authorityBoundary} from './goal-workflow-prompts.mjs';
 export * from './goal-workflow-contract.js';
-export {startAuthored,submitGoalMessage,type GoalExecutionReference} from './goal-execution.js';
+export {startAuthored,recoverAuthored,watchGoalExecution,submitGoalMessage,inspectGoalMessages,type GoalExecutionReference,type GoalCondition} from './goal-execution.js';
 /** A concrete identity or configuration mismatch, distinct from operational unavailability. */
 export class GoalAuthorityMismatch extends Error {constructor(message:string){super(message);this.name='GoalAuthorityMismatch';}}
 export {z};
@@ -32,8 +33,22 @@ export {z};
 import {engineeringPrinciples} from './engineering-guidance.mjs';
 export {engineeringPrinciples};
 
-// One workspace-relative continuity document; it holds the plan, because Plain Goal Direct has no separate planning location.
-export const goalHostSchema=z.strictObject({resource:resourceSchema,workspace:z.string().min(1),handoff:z.string().min(1).optional(),target:z.string().min(1)});
+/** Trusted host tools return domain JSON. Observe tools must not change external state. */
+export type GoalTool={description:string;input:z.ZodObject;run(args:any):Promise<Json>|Json};
+/** stdout/stderr are bounded redacted previews (head and tail when truncated); output names the complete raw stream files and bytes their sizes. */
+export type GoalProcessResult={code:number|null;signal:string|null;stdout:string;stderr:string;uncertain:boolean;output:{stdout:string;stderr:string};bytes:{stdout:number;stderr:number};truncated:{stdout:boolean;stderr:boolean}};
+export type GoalCapabilityContext={
+ role:'assess'|'work';workspace:string;handoffFile:string;directory:string;settings:Json|undefined;signal:AbortSignal;
+ /** Run with host authority, outside provider command sandboxing, in its own owned process group that timeout, cancellation and exit settle; interruption marks the result uncertain. */
+ run(executable:string,args:string[],options?:{cwd?:string;timeoutMs?:number;input?:string}):Promise<GoalProcessResult>;
+};
+export type GoalCapabilities={observe:Record<string,GoalTool>;act?:Record<string,GoalTool>;close?():Promise<void>|void};
+export type GoalCapabilityFactory=(context:GoalCapabilityContext)=>GoalCapabilities|Promise<GoalCapabilities>;
+/** Typing helper for a capability module's default export. */
+export const defineGoalCapabilities=(factory:GoalCapabilityFactory)=>factory;
+
+// One workspace-relative continuity document; it points to a designated plan or holds the plan when no planning location is configured.
+export const goalHostSchema=z.strictObject({resource:resourceSchema,workspace:z.string().min(1),handoff:z.string().min(1).optional(),planning:z.strictObject({root:z.string().min(1),artifacts:z.array(z.string().min(1)).min(1).optional(),instructions:z.array(z.string().min(1)).min(1),cli:z.string().min(1).optional()}).optional(),target:z.string().min(1).optional(),preview:previewSchema.optional(),capabilities:z.strictObject({module:z.string().min(1),sha256:z.string().regex(/^[a-f0-9]{64}$/),settings:z.json().optional()}).optional()});
 export type GoalHostOptions=z.infer<typeof goalHostSchema>;
 const digest=(value:string|Buffer)=>createHash('sha256').update(value).digest('hex');
 const message=(error:unknown)=>redact(error instanceof Error?error.message:String(error));
@@ -41,7 +56,9 @@ export {handoffPath} from './goal-documents.mjs';
 
 export function validateGoalHost(raw:GoalHostOptions):GoalHostOptions {
  const host=goalHostSchema.parse(raw);
- if(!isAbsolute(host.workspace)||!isAbsolute(host.target))throw Error('Absolute goal workspace and target required');
+ if(!isAbsolute(host.workspace)||host.target&&!isAbsolute(host.target)||host.capabilities&&!isAbsolute(host.capabilities.module))throw Error('Absolute goal workspace, target and capability module required');
+ if(!host.target&&!host.capabilities)throw Error('A target or domain capability module is required');
+ if(host.preview&&!host.target)throw Error('A built-in preview requires an admitted native target');
  if(host.target){host.target=realpathSync(host.target);if(!statSync(host.target).isDirectory())throw Error('Goal target must be a directory');
   // Each turn starts its provider from this package's files, and building the package replaces them; a run must not edit its own runtime.
   const inside=relative(host.target,runtimeRoot());
@@ -49,6 +66,17 @@ export function validateGoalHost(raw:GoalHostOptions):GoalHostOptions {
  }
  host.workspace=realpathSync(host.workspace);if(!statSync(host.workspace).isDirectory())throw Error('Goal workspace must be a directory');
  host.handoff=handoffPath(host.workspace,host.handoff??'HANDOFF.md');
+ if(host.planning){
+  if(!host.target)throw Error('Planning writes require an admitted native target; without one the plan stays in the handoff');
+  if(!isAbsolute(host.planning.root))throw Error('Absolute canonical planning root required');
+  host.planning.root=canonicalPlanningPath(host.planning.root);
+  if(host.target===host.planning.root||host.target?.startsWith(host.planning.root+'/'))throw Error('Canonical planning root cannot own the application target');
+  const protectedPaths=[join(host.workspace,'GOAL.md'),join(host.workspace,host.handoff!),join(host.workspace,'evidence'),join(host.workspace,'.goal-workflow.lock')];
+  for(const path of planningArtifacts(host.planning,join(host.workspace,host.handoff!)))for(const protectedPath of protectedPaths)if(path===protectedPath||path.startsWith(protectedPath+'/')||protectedPath.startsWith(path+'/'))throw Error('Canonical planning artifacts overlap protected authority');
+  for(const path of host.planning.instructions){if(!isAbsolute(path)||!readFileSync(path,'utf8').trim())throw Error('Readable absolute planning instructions required');}
+  if(host.planning.cli&&(!isAbsolute(host.planning.cli)||!existsSync(host.planning.cli)))throw Error('Selected planning CLI unavailable');
+ }
+ if(host.capabilities){host.capabilities.module=realpathSync(host.capabilities.module);if(digest(readFileSync(host.capabilities.module))!==host.capabilities.sha256)throw Error('Capability module differs from its pinned SHA-256');}
  return host;
 }
 /** The loaded runtime package root, as engineeringPrinciples() locates its packaged documents. */
@@ -87,6 +115,37 @@ export function prepareGoalWorkflow(raw:unknown,goalHost:GoalHostOptions,agentHo
  const host=validateGoalHost(goalHost),agent=validateAgentHost(agentHost),{input,profile}=admitGoalInput(raw,host,agent);
  if(requireConfirmedGoal)confirmedGoalBytes(host,input);
  return {input,host,profile,evidenceRoot:join(host.workspace,'evidence')};
+}
+
+/** Resolve only caller-authorized exact backends before a fresh run. This does not
+ * infer quota/entitlement, start execution or participate in recovery. */
+export async function resolveGoalProvider(raw:unknown,goalHost:GoalHostOptions,agentHost:AgentHostOptions,options:{backends:GoalWorkflowInput['backend'][];probe:(profile:AcpProfile,backend:GoalWorkflowInput['backend'])=>Promise<any>}){
+ const host=validateGoalHost(goalHost),agent=validateAgentHost(agentHost),input=goalWorkflowInputSchema.parse(raw);
+ if(input.predecessor)throw Error('Provider selection requires a fresh Goal; recovery retains the exact backend');
+ if(!options.backends.length)throw Error('An explicitly authorized ordered backend list is required');
+ const observations:{backend:GoalWorkflowInput['backend'];state:'available'|'unavailable'|'unknown';reason:string;authentication?:{kind:string}}[]=[];
+ // Validate the entire authorized list before probing or choosing any option.
+ const candidates=options.backends.map(backend=>{
+  if(!agent.backends.some(value=>isDeepStrictEqual(value,backend)))throw Error('Ordered backend is not admitted by host');
+  const profile=agent.acpProfiles?.find(value=>backend.kind==='acp'&&value.id===backend.agent);
+  if(!profile?.authentication.expectedKind||!['account','api_key'].includes(profile.authentication.expectedKind))throw Error('Ordered backends require authentication-pinned account or api_key profiles');
+  return {backend,profile};
+ });
+ for(const {backend,profile}of candidates){
+  try{admitGoalInput({...input,backend},host,agent);}catch(error){observations.push({backend,state:'unavailable',reason:message(error)});continue;}
+  let result;try{result=await options.probe(profile,backend);}catch(error){observations.push({backend,state:'unknown',reason:message(error)});continue;}
+  const kind=result.metadata?.authentication?.kind??result.value?.authentication?.kind;
+  if(result.state!=='complete'){
+   observations.push({backend,state:['permission','unsupported'].includes(result.kind)?'unavailable':'unknown',reason:result.reason??'Metadata probe incomplete'});continue;
+  }
+  if(!kind||kind==='unknown'){observations.push({backend,state:'unknown',reason:'Authentication was not observed'});continue;}
+  if(kind!==profile.authentication.expectedKind){observations.push({backend,state:'unavailable',reason:'Observed authentication kind differs from the authorized route'});continue;}
+  const auth=result.metadata?.authentication??result.value?.authentication;
+  if(kind==='account'&&((input.sessions?.assess??'continuing')==='continuing'||(input.sessions?.work??'fresh')==='continuing')&&!accountIdentified(auth)){observations.push({backend,state:'unknown',reason:'Continuing sessions require an observed account identity'});continue;}
+  observations.push({backend,state:'available',reason:'Exact model/effort selectable and expected authentication observed; inference entitlement and quota unknown',authentication:{kind}});
+  return {state:'selected' as const,input:{...input,backend},observations,inferenceAvailability:'unknown; metadata does not establish entitlement, quota or successful inference'};
+ }
+ return {state:'unavailable' as const,observations,inferenceAvailability:'unknown; no work launched'};
 }
 
 function immutable(path:string,bytes:string|Buffer){try{writeFileSync(path,bytes,{flag:'wx',mode:0o600});}catch(error:any){if(error.code!=='EEXIST'||!readFileSync(path).equals(Buffer.from(bytes)))throw error;}}
@@ -252,7 +311,9 @@ export function createGoalWorkflowActivities(goalHost:GoalHostOptions,agentHost:
    const warning=request.role==='work'&&!request.preparation?request.input.workWarning:undefined;
    const controlled=!!client&&request.messageSequence!==undefined||!!warning;
    const frozenChecks:string[]=[...(request.frozenChecks??[])];
+   const planning=host.planning;
    writeFileSync(requestPath,redact(JSON.stringify({
+    planning,planningInstructions:host.planning?.instructions.map(path=>({path,text:readFileSync(path,'utf8')})),
     identity,resource:request.input.resource,session:request.input.sessions?.[request.role]??(request.role==='assess'?'continuing':'fresh'),checkpoint:request.checkpoint,
     role:request.role,iteration:request.iteration,workRounds:request.workRounds??0,workRoundsUsed:request.workRoundsUsed??0,finalAssessment:request.finalAssessment??true,
     goal:{revision:request.goal.revision,sha256:request.goal.sha256,text:confirmed.toString('utf8')},
@@ -260,7 +321,7 @@ export function createGoalWorkflowActivities(goalHost:GoalHostOptions,agentHost:
     workFailure:request.workFailure,assessment:request.assessment??null,work:request.work??null,failures:request.failures??[],archive:request.archive,effects:request.effects??[],
     frozenChecks,messages:request.messages??[],messageSequence:request.messageSequence??0,principles,
     review:request.role==='assess'&&request.review?{...request.review,directory:attemptDirectory(evidenceRoot,request.review.workflowId??workflow.workflowId,request.review.runId??workflow.runId,request.review.activityId,String(request.review.attempt))}:null,
-    backend:selectedInput.backend,profile,target:host.target,...(checkout?{checkout}:{}),sources:agent.sources,workspace:host.workspace,directory,timeoutMs,...(controlled?{control:true}:{})
+    ...(host.preview?{preview:host.preview}:{}),backend:selectedInput.backend,profile,capabilities:host.capabilities,target:host.target,...(checkout?{checkout}:{}),sources:agent.sources,workspace:host.workspace,directory,timeoutMs,...(controlled?{control:true}:{})
    })),{flag:'wx',mode:0o600});
    const live=controlled?deliverLive(client&&request.messageSequence!==undefined?client:undefined,workflow,request,identity,directory):undefined;
    const controller=new AbortController(),abort=()=>controller.abort(context.cancellationSignal.reason);
@@ -290,7 +351,7 @@ export function createGoalWorkflowActivities(goalHost:GoalHostOptions,agentHost:
      const parsed=assessmentReportSchema.safeParse(result.value);if(!parsed.success)return unfinished('invalid-output',parsed.error.message);
      const problem=assessmentProblem(parsed.data,observed,result.effects,request.development);if(problem)return unfinished('invalid-output',problem);
      const report=parsed.data,canWork=assessmentCanWork(report,request);
-     const planProblem=canWork?savedGoalPlanProblem(undefined,join(host.workspace,host.handoff!),false):undefined;if(planProblem)return unfinished('invalid-output',planProblem);
+     const planProblem=canWork?savedGoalPlanProblem(planning,join(host.workspace,host.handoff!),false):undefined;if(planProblem)return unfinished('invalid-output',planProblem);
      return {state:'complete',role:'assess',report:parsed.data,effects:result.effects,evidence,...(result.checkpoint?{checkpoint:result.checkpoint}:{})};
     }
     const parsed=workReportSchema.safeParse(result.value);if(!parsed.success)return unfinished('invalid-output',parsed.error.message);

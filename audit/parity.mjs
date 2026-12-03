@@ -16,7 +16,7 @@ import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {runScenario,promptText,isRoleRequest,repository} from '../test/turn-harness.mjs';
+import {runScenario,promptText,isRoleRequest,repository,capabilityHost,previewHost,planningHost} from '../test/turn-harness.mjs';
 import {referenceRoot,REFERENCE_COMMIT} from './reference.mjs';
 
 const sha=value=>createHash('sha256').update(value).digest('hex');
@@ -26,7 +26,7 @@ mkdirSync(join(out,'prompts'),{recursive:true});mkdirSync(join(out,'acp'),{recur
 const reference=referenceRoot(),roots={standalone:repository,reference};
 
 // 1. Files carried verbatim from the reference package.
-const verbatim=['src/goal-workflow.ts','src/goal-workflow-prompts.mjs','src/agent-report.mjs','src/agent-tool-bridge.mjs','src/agent-acp.mjs','src/agent-settings.mjs','src/host-process.mjs','src/engineering-guidance.mjs','src/goal-documents.mjs','src/goal-effect-evidence.mjs','src/provider-limit.mjs','src/provider-wait.ts','src/native-attempt.ts','src/authoring-artifacts.mjs','src/authoring-process.ts','src/authoring-contract.ts','src/authoring-sources.mjs','src/runtime-capability.ts','src/native-lock.py','src/queue.ts','tools/activity-options.mjs','docs/engineering-principles.md'];
+const verbatim=['src/goal-workflow.ts','src/preview-browser.mjs','src/host-capabilities.mjs','scripts/patch-codex-acp.mjs','src/goal-workflow-prompts.mjs','src/agent-report.mjs','src/agent-tool-bridge.mjs','src/agent-acp.mjs','src/agent-settings.mjs','src/host-process.mjs','src/engineering-guidance.mjs','src/goal-documents.mjs','src/goal-effect-evidence.mjs','src/provider-limit.mjs','src/provider-wait.ts','src/native-attempt.ts','src/authoring-artifacts.mjs','src/authoring-process.ts','src/authoring-contract.ts','src/authoring-sources.mjs','src/runtime-capability.ts','src/native-lock.py','src/queue.ts','tools/activity-options.mjs','docs/engineering-principles.md'];
 const files=verbatim.map(path=>({path,standalone:sha(readFileSync(join(repository,path))),reference:sha(readFileSync(join(reference,path)))}));
 for(const row of files)assert.equal(row.standalone,row.reference,row.path+' differs from the reference');
 
@@ -36,6 +36,8 @@ const load={tool:'ToolSearch',input:{query:'select:'+goalTools.join(','),max_res
 const continueReport={decision:'continue',achieved:[],remaining:['slugify is not implemented'],progress:'Baseline only.',scope:{withinScope:true,concerns:[]},effects:[],nextWork:'Implement slugify.',assumptions:[],authority:null,wait:null};
 const workReport={outcome:'no-progress',summary:'No change made.',contribution:'None.',verification:[],assumptions:[]};
 const turn=report=>[load,{tool:'mcp__goal__submit_report',input:report},{text:'Report submitted.'}];
+const loadTools=names=>({tool:'ToolSearch',input:{query:'select:'+names.map(name=>'mcp__goal__'+name).join(','),max_results:names.length}});
+const capabilityTools=['list_workspace','search_workspace','read_workspace','inventory_status','command','write_handoff','submit_report'];
 const priorAssessment={...continueReport,progress:'Baseline: tests fail.'};
 const priorWork={outcome:'progressed',summary:'Implemented slugify.',contribution:'slugify normalizes titles.',verification:[{claim:'Tests pass.',observationIds:['obs-2']}],assumptions:[]};
 const messages=[{messageId:'m1',sequence:1,text:'Keep the change inside src/slugify.js.'}];
@@ -51,6 +53,13 @@ const scenarios=[
  {name:'final-assessment-with-archive',script:{assess:[turn(continueReport)]},turns:[{request:{role:'assess',iteration:5,workRounds:2,workRoundsUsed:2,finalAssessment:true,assessment:priorAssessment,work:priorWork,review:{workflowId:'goal-parity',runId:'run-parity',activityId:'4',attempt:1},archive,messages,messageSequence:1}}]},
  // After Continue-As-New the next run carries the assessor checkpoint and the archived rollover state.
  {name:'post-rollover-assessment',script:{assess:[turn(continueReport),turn(continueReport)]},turns:[{request:initial},{request:{...later,archive,review:undefined},identity:{workflowId:'goal-parity',runId:'run-rolled',activityId:'1',attempt:1}}]},
+
+ // Restored host routes. Each turn loads the route's goal tools so their definitions reach the model.
+ {name:'targetless-capability-assessment',host:capabilityHost,tools:capabilityTools,script:{assess:[[loadTools(capabilityTools),{tool:'mcp__goal__read_workspace',input:{path:'HANDOFF.md'}},{tool:'mcp__goal__inventory_status',input:{}},{tool:'mcp__goal__submit_report',input:continueReport},{text:'Report submitted.'}]]},turns:[{request:initial}]},
+ {name:'targetless-capability-work',host:capabilityHost,tools:['inventory_status','record_delivery','command','write_handoff','submit_report'],script:{work:[[loadTools(['inventory_status','record_delivery','command','write_handoff','submit_report']),{tool:'mcp__goal__record_delivery',input:{item:'crate-1'}},{tool:'mcp__goal__submit_report',input:workReport},{text:'Report submitted.'}]]},turns:[{request:{role:'work',iteration:2,workRounds:2,workRoundsUsed:1,finalAssessment:false,assessment:priorAssessment,messages,messageSequence:1}}]},
+ // The preview tool's result carries a fresh port and browser endpoint, so the oracle compares its definition and prompts; test/routes.test.mjs opens it.
+ {name:'preview-work',host:previewHost,tools:['open_preview','command','write_handoff','submit_report'],script:{work:[[loadTools(['open_preview','command','write_handoff','submit_report']),{tool:'mcp__goal__submit_report',input:workReport},{text:'Report submitted.'}]]},turns:[{request:{role:'work',iteration:2,workRounds:2,workRoundsUsed:1,finalAssessment:false,assessment:priorAssessment,messages,messageSequence:1}}]},
+ {name:'designated-planning-assessment',host:planningHost,script:{assess:[[load,{tool:'mcp__goal__submit_report',input:continueReport},{tool:'Write',input:{file_path:join(run,'planning','PLAN.md'),content:'# Plan\n\n- Implement slugify in src/slugify.js.\n'}},{tool:'mcp__goal__submit_report',input:continueReport},{text:'Report submitted.'}]]},turns:[{request:initial}]},
 ];
 
 const normalizeBody=body=>({...body,metadata:undefined});
@@ -73,7 +82,7 @@ function difference(a,b){
 const resultOf=row=>({state:row.state,role:row.role,kind:row.kind,reason:row.reason,report:row.report,continuity:row.evidence?.continuity,checkpointed:!!row.checkpoint});
 const reruns=[];
 async function capture(root,scenario){
- const {results,bodies,acp,reruns:count}=await runScenario(root,run,{turns:scenario.turns,script:scenario.script});
+ const {results,bodies,acp,reruns:count}=await runScenario(root,run,{turns:scenario.turns,script:scenario.script,host:scenario.host});
  if(count)reruns.push({scenario:scenario.name,root,reruns:count});
  return {results:results.map(resultOf),bodies:bodies.filter(isRoleRequest).map(normalizeBody),acp:normalizeAcp(acp)};
 }
@@ -83,7 +92,7 @@ for(const scenario of scenarios){
  const side={};for(const [name,root] of Object.entries(roots))side[name]=await capture(root,scenario);
  const {bodies,acp,results:turns}=side.standalone;
  const methods=acp.map(message=>message.method??'response');
- const definitions=new Map();for(const body of bodies)for(const tool of body.tools??[])if(goalTools.includes(tool.name))definitions.set(tool.name,{description:tool.description,input_schema:tool.input_schema});
+ const expected=(scenario.tools?.map(name=>'mcp__goal__'+name)??goalTools),definitions=new Map();for(const body of bodies)for(const tool of body.tools??[])if(tool.name.startsWith('mcp__goal__'))definitions.set(tool.name,{description:tool.description,input_schema:tool.input_schema});
  const sessionRequests=acp.filter(message=>['session/new','session/load'].includes(message.method));
  const row={scenario:scenario.name,
   identicalMessagesRequests:same(bodies,side.reference.bodies),identicalAcpMessages:same(acp,side.reference.acp),identicalResults:same(turns,side.reference.results),
@@ -98,7 +107,7 @@ for(const scenario of scenarios){
  assert.ok(row.identicalAcpMessages,scenario.name+': ACP messages differ at '+(row.identicalAcpMessages||difference(acp,side.reference.acp)));
  assert.ok(row.identicalResults,scenario.name+': turn results differ at '+(row.identicalResults||difference(turns,side.reference.results)));
  assert.ok(!row.builtinTools.includes('Bash'),scenario.name+': native Bash reached the model');
- assert.deepEqual(Object.keys(row.goalToolDefinitions).sort(),[...goalTools].sort(),scenario.name+': goal tool definitions');
+ assert.deepEqual(Object.keys(row.goalToolDefinitions).sort(),[...expected].sort(),scenario.name+': goal tool definitions');
  results.push(row);console.log(scenario.name,'| Messages requests',row.messagesRequests,'| ACP',methods.join(','),'| results',turns.map(row=>row.state+(row.continuity?.resumed?' (resumed)':'')).join(', '));
 }
 // The default session policy: the assessor's second turn resumes its saved session; the worker starts fresh.

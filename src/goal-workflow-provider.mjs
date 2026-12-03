@@ -2,6 +2,7 @@ import {createReportSubmission,reportInstructions} from './agent-report.mjs';
 import {assessmentProblem,workProblem} from './goal-workflow-contract.js';
 import {hasCurrentGoalEvidence} from './goal-effect-evidence.mjs';
 /** Fixed goal-turn provider: acknowledged ACP continuity with the selected provider's full native tools; roles are responsibilities. */
+import {createPreviewTool} from './preview-browser.mjs';
 import {readFileSync,writeFileSync,appendFileSync,existsSync,statSync,mkdirSync} from 'node:fs';
 import {boundedToolText,toolReplyBytes,killOwnedGroups} from './host-process.mjs';
 import {join,relative} from 'node:path';
@@ -10,13 +11,12 @@ import {pathToFileURL} from 'node:url';
 import {z} from 'zod';
 import {runAcpTurn} from './agent-acp.mjs';
 import {createAgentToolBridge} from './agent-tool-bridge.mjs';
-import {redact} from './authoring-sources.mjs';
+import {createSourceTools,sourceToolSchemas,sourceToolDescriptions,redact} from './authoring-sources.mjs';
 import {assessmentReportSchema,workReportSchema,assessmentCanWork,openDevelopmentGraph} from './goal-workflow-contract.js';
 import {writeWorkingDocument} from './goal-documents.mjs';
 import {savedGoalPlanProblem} from '../tools/goal-preparation.mjs';
 import {turnPrompt} from './goal-workflow-prompts.mjs';
 
-/** Plain Goal Direct has no separate planning location, so no turn is eligible to write one. */
 export const goalPlanningEligible=packet=>!!packet.planning&&packet.role==='assess'&&!openDevelopmentGraph(packet.development)&&(packet.finalAssessment===false||packet.development?.state==='complete')&&!(packet.effects??[]).length;
 
 export {uncertainEffects} from './goal-effect-evidence.mjs';
@@ -24,6 +24,9 @@ import {uncertainEffects} from './goal-effect-evidence.mjs';
 
 export {createHostCommand as createGoalCommand} from './host-process.mjs';
 import {createHostCommand} from './host-process.mjs';
+
+export {loadCapabilities} from './host-capabilities.mjs';
+import {loadCapabilities} from './host-capabilities.mjs';
 
 /** The steered text keeps the message's authority boundary and the turn's output contract. */
 export const steeringText=message=>`The user sent message ${message.sequence} while you work. It refines the assignment within the confirmed goal; it does not change the goal or scope, answer a pending decision or grant tools.\n\n${message.text}\n\nApply this message to your existing assignment within the confirmed goal and supplied capabilities. Continue fulfilling that assignment. Use its required structured format for the terminal report.`;
@@ -42,7 +45,7 @@ export async function runGoalTurn(packet,{signal,announce}){
  const effects=[...(packet.effects??[]),...reviewed.filter(effect=>!(packet.effects??[]).some(carried=>carried.id===effect.id))];
  packet.effects=effects;packet.planningEligible=goalPlanningEligible(packet);
  if(existsSync(join(directory,'request.json')))writeFileSync(join(directory,'request.json'),redact(JSON.stringify(packet)),{mode:0o600});
- let observations=0,actions=0,bridge,command,running;
+ let observations=0,actions=0,capabilities,bridge,command,preview,running;
  const definition=(name,kind,tool)=>({description:tool.description,schema:tool.input,handler:async args=>{
   // A provider can give up on a tool call and redispatch it while the original handler still runs. Effects run one at a
   // time per turn: a new action while an earlier one is unresolved is refused, never started, and the earlier result is retained.
@@ -60,13 +63,30 @@ export async function runGoalTurn(packet,{signal,announce}){
   return {...(error!==undefined?{isError:true}:{}),content:[{type:'text',text:boundedToolText(error!==undefined?{observationId:id,error}:{observationId:id,value},{reference})}]};
  }});
  try{
+  let capabilityFailure;
+  try{capabilities=await loadCapabilities(packet,signal);}catch(error){
+   if(signal?.aborted)throw signal.reason;
+   // A pin mismatch is an authority conflict. Factory, build or service failure is recorded and the turn continues with its remaining admitted tools.
+   if(error.kind==='authority'){
+    const result={state:'incomplete',kind:'authority',reason:redact(error?.message??error)};
+    writeFileSync(join(directory,'terminal-result.json'),redact(JSON.stringify({...result,identity:packet.identity,observedAt:new Date().toISOString(),validationScope:'capability-initialization',reportValidity:'unknown'})),{mode:0o600});
+    return result;
+   }
+   const transient=error.isRetryable===true||['ECONNRESET','ECONNREFUSED','ETIMEDOUT','EAI_AGAIN'].includes(error.code);
+   capabilityFailure={kind:transient?'transient':error.kind??'unsupported',reason:redact(error?.message??error)};
+   append({type:'capability-status',state:'unavailable',...capabilityFailure,observedAt:new Date().toISOString()});
+   capabilities={observe:{}};
+  }
   const cwd=packet.target??workspace;
-  if(packet.target&&role==='work')mkdirSync(join(directory,'worker-observations'),{recursive:true,mode:0o700});
+  if(packet.target&&role==='work'){mkdirSync(join(directory,'worker-observations'),{recursive:true,mode:0o700});if(packet.preview)preview=createPreviewTool({preview:packet.preview,cwd:packet.target,directory:join(directory,'worker-observations'),signal});}
   if(packet.profile?.builtin==='claude')command=await createHostCommand({profile:packet.profile,cwd,directory},signal);
-  const definitions={};
+  const files=createSourceTools([{id:'workspace',path:workspace,exclude:['.goal-workflow.lock']}],{replyBytes:toolReplyBytes-256}),definitions={};
+  if(!packet.target)for(const [name,source]of [['list_workspace','list_files'],['search_workspace','search'],['read_workspace','read_file']])definitions[name]=definition(name,'read',{description:sourceToolDescriptions[source].replace('granted source','goal workspace'),input:sourceToolSchemas[source].omit({sourceId:true}),run:args=>files[source]({...args,sourceId:'workspace'})});
   // Every role's commands are recorded effects; an assessor's uncertain command becomes an unsettled effect for the next assessment.
   if(command)definitions.command=definition('command','act',command.tool);
+  if(preview)definitions.open_preview=definition('open_preview','observe',preview.tool);
   definitions.write_handoff=definition('write_handoff','context',{description:'Atomically save concise durable working notes: designated-plan pointer, decisions, corrected assumptions, evidence, uncertainty and useful commands. Keep a plan here only when no designated plan location exists. Context saves do not prove achievement.',input:z.object({text:z.string().min(1)}),run:({text})=>writeWorkingDocument(workspace,packet.handoffFile??'HANDOFF.md',text)});
+  for(const [kind,group]of [['observe',capabilities.observe],...(role==='work'?[['act',capabilities.act??{}]]:[])])for(const [name,tool]of Object.entries(group)){if(definitions[name]||['write_handoff','submit_report'].includes(name))throw Object.assign(new Error('Duplicate goal tool name: '+name),{kind:'unsupported'});definitions[name]=definition(name,kind,tool);}
   // Host messages reach the session only while its prompt is in flight; otherwise the next turn's prompt includes them.
   // A host warning is turn-scoped: it is steered verbatim into this in-flight prompt or reported not-active, never carried to another turn.
   let active;
@@ -89,7 +109,7 @@ export async function runGoalTurn(packet,{signal,announce}){
   const submission=createReportSubmission({sanitize:text=>redact(bridge.redact(text)),path:join(directory,'report-submission.json'),schema,validate:corroborate,log:event=>appendFileSync(join(directory,'provider.jsonl'),JSON.stringify({...event,observedAt:new Date().toISOString()})+'\n',{mode:0o600})});
   definitions.submit_report=submission.tool;
   bridge=await createAgentToolBridge('goal',definitions,{...(control?{control}:{}),onLifecycle:event=>appendFileSync(join(directory,'provider.jsonl'),JSON.stringify({...event,observedAt:new Date().toISOString()})+'\n',{mode:0o600})});
-  const prompt=turnPrompt({...packet,effects,review:packet.review&&{...packet.review,directory:relative(workspace,packet.review.directory)},tools:Object.keys(definitions),target:packet.target,observations:packet.target&&role==='work'?join(directory,'worker-observations'):undefined})+'\n'+reportInstructions();
+  const prompt=(capabilityFailure?'The configured domain capability module could not initialize ('+capabilityFailure.kind+'): '+capabilityFailure.reason+'. Continue with the remaining admitted tools. This status proves only the capability failure; it is not evidence of application achievement or effect settlement.\n\n':'')+turnPrompt({...packet,effects,review:packet.review&&{...packet.review,directory:relative(workspace,packet.review.directory)},tools:Object.keys(definitions),target:packet.target,observations:packet.target&&role==='work'?join(directory,'worker-observations'):undefined})+'\n'+reportInstructions();
   // Conversation identity is the workflow and role. Current instructions reach every turn by value in the prompt,
   // and the checkpoint binding separately verifies selection, profile, resource and account at resume.
   const channel=createHash('sha256').update(JSON.stringify({owner:packet.identity?.workflowId,role})).digest('hex');
@@ -112,7 +132,7 @@ export async function runGoalTurn(packet,{signal,announce}){
   // remains joined by bridge.close(), retaining interruption evidence before release.
   bridge?.stopTools();command?.stop();
   const cleanup=async(name,close)=>{event(name+'-entered');try{await close();event(name+'-settled');}catch(error){event(name+'-failed');throw error;}};
-  try{await cleanup('bridge-cleanup',()=>bridge?.close());}finally{await cleanup('command-cleanup',()=>command?.close());}event('cleanup-settled');
+  try{await cleanup('bridge-cleanup',()=>bridge?.close());}finally{try{await cleanup('preview-cleanup',()=>preview?.close());}finally{try{await cleanup('command-cleanup',()=>command?.close());}finally{await cleanup('capability-cleanup',()=>capabilities?.close?.());}}}event('cleanup-settled');
  }
 }
 
