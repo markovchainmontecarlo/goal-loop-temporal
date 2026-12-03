@@ -46,7 +46,7 @@ test('host admission: target or capability module, preview needs a target, desig
  assert.throws(()=>validateGoalHost({resource,workspace:f.workspace,target:f.target,planning:{...planning,cli:join(f.dir,'missing-cli')}}),/Selected planning CLI unavailable/);
 });
 
-test('the standalone host refuses settings of arrangements it does not include',{skip:!!process.env.GOAL_IMPLEMENTATION_ROOT&&'reference admits Planned Goal Direct and Goal Development hosts'},()=>{
+test('the standalone host refuses settings of arrangements it does not include',{skip:realpathSync(root)!==realpathSync(repository)&&'reference admits Planned Goal Direct and Goal Development hosts'},()=>{
  const f=fixture();
  for(const extra of [{preparationReview:{backend:{kind:'acp',agent:'claude',model:'opus',effort:'medium'},instructions:[f.procedure]}},{developmentTemplate:{path:join(f.dir,'template.json'),sha256:'0'.repeat(64)}}])
   assert.throws(()=>validateGoalHost({resource,workspace:f.workspace,target:f.target,...extra}),/Unrecognized key/);
