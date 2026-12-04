@@ -65,7 +65,7 @@ Run each as `npm run goal -- <command> …`, for example `npm run goal -- messag
 | `status <run-dir>` | `goalWorkflowStatus` Query: phase, work rounds used, assessments, latest assessment, failures. |
 | `result <run-dir>` | Waits for the outcome (`achieved` or `exhausted`, rounds, final assessment, evidence directories), following Continue-As-New. |
 | `cancel <run-dir>` | Requests native cancellation; the running turn and its host commands are settled. |
-| `message <run-dir> <message-id> <text>` | `messageGoal` Update: a durable instruction that reaches every later turn and the live session. Resubmit the same id and text if the acknowledgment was lost; changed text under an id is refused. |
+| `message <run-dir> <message-id> <text>` | `messageGoal` Update: a durable instruction that reaches every later turn; a Claude session also receives it live in the in-flight prompt, while Codex receives it in its next turn. Resubmit the same id and text if the acknowledgment was lost; changed text under an id is refused. |
 | `watch <run-dir>` | Waits until the execution closes and prints its native status; Ctrl-C detaches without affecting the run. |
 | `inspect <run-dir>` | Native description, continuation chain, status and accepted messages with their live-injection outcome. |
 | `recover <run-dir> --workflow-id <id>` | After an uncertain start, observes the exact original run (same configuration and input) and saves its reference; it never starts a second run. |
@@ -81,9 +81,9 @@ Each turn's evidence directory (listed in the result) holds:
 |---|---|
 | `request.json` | The turn's context, including the goal, handoff, previous reports, effects, messages and principles |
 | `provider.jsonl` | The ACP session stream: configuration, session continuity, tool calls, report submissions |
-| `observations.jsonl` | Host tool ledger: intent, result and observation for every command |
+| `observations.jsonl` | Host tool ledger: intent, result and observation for every host tool call, including Claude host commands (Codex native commands appear in `provider.jsonl`) |
 | `report-submission.json` | The accepted report |
-| `commits.jsonl` | Work rounds: the target commits at the round's boundaries |
+| `commits.jsonl` | Work rounds: one row per round boundary, `committed` when files changed, `unchanged` when nothing did, or `unavailable` with the commit failure |
 | `process-N.stdout`, `process-N.stderr` | Complete output of each host command |
 | `worker-observations/` | Preview launch facts and the worker's screenshots |
 
@@ -107,7 +107,7 @@ profiles, evidence root), `goal-host.json` (workspace, target, planning, preview
 | `--capabilities <module> [--capability-settings <file.json>]` | A domain capability module, pinned by SHA-256 at `init`. Its default export receives `{role, workspace, settings, run, …}` and returns `{observe, act?, close?}` tools (`description`, zod `input`, `run`); observe tools are offered to both roles and act tools to the worker. Without a target the roles also get `list_workspace`, `search_workspace` and `read_workspace`, and commands run in the workspace. `defineGoalCapabilities` in `src/goal-workflow-host.ts` types the factory. |
 
 Settings without an `init` option are native fields in the written files: `input.json` `sessions`
-(`{"assess":"continuing"|"fresh","work":"fresh"|"continuing"}`) and `bounds` (`workRounds`, `turnTimeoutMs`),
+(`{"assess":"continuing"|"fresh","work":"fresh"|"continuing"}`) and `bounds` (`workRounds`, `turnTimeoutMs`, and `assessAfterLastWork: false` to end after the last work round without a final assessment),
 `goal-host.json` `handoff` (another workspace-relative handoff file), and `host.json` `acpProfiles`
 (`configOptions`, Claude `sessionMeta`, `codexConfig`, `authentication.expectedKind: "api_key"`, which requires
 fresh sessions). Edit them before `start`; admission checks every field.

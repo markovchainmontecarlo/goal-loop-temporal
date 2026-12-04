@@ -1,4 +1,4 @@
-/** Runs Plain Goal Direct: the goalWorkflow loop and its host Activities for one run directory (host.json and goal-host.json). */
+/** Runs Goal Loop: the goalWorkflow loop and its host Activities for one run directory (host.json and goal-host.json). */
 import {NativeConnection,Worker} from '@temporalio/worker';
 import {Client,Connection} from '@temporalio/client';
 import {readFileSync} from 'node:fs';

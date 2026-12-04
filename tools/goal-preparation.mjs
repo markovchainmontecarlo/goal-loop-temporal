@@ -8,11 +8,6 @@ export function planningArtifacts(planning,handoff){
  const root=canonicalPlanningPath(planning.root);
  return (planning.artifacts??['.']).map(file=>{assert.ok(!isAbsolute(file)&&!file.split('/').includes('..'),'Planning artifacts must stay beneath canonical root');const path=canonicalPlanningPath(join(root,file));assert.ok(path===root||path.startsWith(root+'/'),'Planning artifact escapes canonical root');return path;});
 }
-export function savedGoalPlanProblem(planning,handoff,plannedDirect){
- if(!plannedDirect)return savedPlanProblem(planning,handoff);
- if(!planning)return 'A designated PLAN.md is required before work';
- return savedPlanProblem({...planning,artifacts:['PLAN.md']},handoff);
-}
 /** Enumerate the complete admitted inventory, rejecting aliases before reading bytes. */
 export function canonicalArtifactFiles(paths){
  const files=[],seen=new Set();

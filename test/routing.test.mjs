@@ -38,11 +38,10 @@ async function testBundle(){
 let env,bundle;
 test.before(async()=>{env=await TestWorkflowEnvironment.createLocal({server:{executable:{type:'existing-path',path:cli}}});bundle=await testBundle();});
 test.after(async()=>{await env?.teardown();});
-/** Run one scripted scenario through the real Workflow; `turn` scripts host results, `admit` scripts admission, `drive` acts as the caller.
- * advanceGoalPreparation is registered only to prove plain Direct never schedules it. */
+/** Run one scripted scenario through the real Workflow; `turn` scripts host results, `admit` scripts admission, `drive` acts as the caller. */
 async function scenario(name,{turn,admit,archive,drive,bounds={},extra={}}){
- const turns=[],admits=[],preparations=[],queue='goal-'+name+'-'+Date.now();
- const activities={advanceGoalPreparation:async request=>{preparations.push(request);throw Error('Plain Goal Direct has no preparation stage');},goalWorkflowAdmit:async request=>{admits.push(request);if(admit){const scripted=await admit(request,admits.length);if(scripted)return scripted;}return {state:'admitted',goal:request.continuation?.goal??{revision:request.revision,sha256:'a'.repeat(64),text:goal()}};},goalWorkflowArchive:archive??(async state=>'/archive/'+state.previousRunId),goalWorkflowTurn:async request=>{turns.push(request);return turn(request,turns.filter(row=>row.role===request.role).length);}};
+ const turns=[],admits=[],queue='goal-'+name+'-'+Date.now();
+ const activities={goalWorkflowAdmit:async request=>{admits.push(request);if(admit){const scripted=await admit(request,admits.length);if(scripted)return scripted;}return {state:'admitted',goal:request.continuation?.goal??{revision:request.revision,sha256:'a'.repeat(64),text:goal()}};},goalWorkflowArchive:archive??(async state=>'/archive/'+state.previousRunId),goalWorkflowTurn:async request=>{turns.push(request);return turn(request,turns.filter(row=>row.role===request.role).length);}};
  const worker=await Worker.create({connection:env.nativeConnection,taskQueue:queue,workflowBundle:{code:bundle.code},activities});
  return await worker.runUntil(async()=>{
   const handle=await env.client.workflow.start('goalWorkflow',{workflowId:queue,taskQueue:queue,args:[{...input,...extra,bounds:bounds===null?undefined:{...input.bounds,...bounds}}]});
@@ -50,7 +49,7 @@ async function scenario(name,{turn,admit,archive,drive,bounds={},extra={}}){
   const message=(messageId,text,updateId)=>handle.executeUpdate('messageGoal',{args:[{messageId,text}],...(updateId?{updateId}:{})});
   const driven=drive?await drive({handle,status,message}):undefined;
   let result,failure;try{result=await handle.result();}catch(error){failure=error;}
-  return {result,failure,turns,admits,preparations,driven,history:await handle.fetchHistory()};
+  return {result,failure,turns,admits,driven,history:await handle.fetchHistory()};
  });
 }
 
@@ -124,10 +123,9 @@ test('an interrupted work dispatch consumes its round and the final assessment r
 
 test('assessAfterLastWork false ends after the last dispatched work round without another admission or assessment',async()=>{
  const bounds={workRounds:1,assessAfterLastWork:false};
- // The reference runs this first case with planned preparation; plain Direct is the same route without the preparation stage.
  const plain=await scenario('no-final-assessment',{bounds,turn:continuing});
  assert.equal(plain.result.state,'exhausted');assert.deepEqual(rounds(plain.turns),[['assess',0,false],['work',1,false]]);
- assert.equal(plain.preparations.length,0);assert.equal(plain.admits.length,1);assert.equal(plain.result.assessments,1);assert.equal(plain.result.workRoundsUsed,1);
+ assert.equal(plain.admits.length,1);assert.equal(plain.result.assessments,1);assert.equal(plain.result.workRoundsUsed,1);
  assert.equal(plain.result.work.summary,'did work');assert.deepEqual(plain.result.effects,[]);assert.equal(plain.result.assessment.decision,'continue');
  assert.match(plain.result.reason,/The last of 1 admitted work rounds finished; this execution selects no assessment after its last work round\./);
  assert.equal(timers(plain.history),0);
@@ -178,7 +176,6 @@ test('removed decision and recovery controls are refused immediately and never c
    await held.opened;
    await refused(handle.executeUpdate('decideGoal',{args:[{decisionId:'decision-1',outcome:'answered',answer:'Yes'}]}),/never waits for external decisions or recovery/);
    await refused(handle.executeUpdate('reassessGoal',{args:[{recoveryId:'recovery-1'}]}),/never waits for external decisions or recovery/);
-   // The reference also refuses these through its decision and reassessment client helpers, which this example does not include.
    const status=await handle.query('goalWorkflowStatus');assert.equal(status.pending,undefined);assert.equal(status.recovery,undefined);
   }finally{release.open();}
  }});
@@ -406,7 +403,7 @@ test('a rolled-over chain resolves to its origin and refuses unrelated or reset 
  await worker.runUntil(async()=>{
   const first=await env.client.workflow.start('goalWorkflow',{workflowId:queue,taskQueue:queue,args:[{...input,bounds:{workRounds:2}}]}),origin=first.firstExecutionRunId;
   await first.signal('rollover');
-  // The reference observes the chain through its goal watch CLI; this example reads the result through the native handle.
+  // The result is read through the native handle; resolveGoalChain then resolves the saved origin to its latest run.
   const {resolveGoalChain}=await import(pathToFileURL(join(installed,'dist/src/goal-execution.js')).href);
   const observed=await first.result();assert.equal(observed.state,'achieved');assert.equal(observed.assessments,3);
   const chain=await resolveGoalChain(env.client,{workflowId:queue,runId:origin});assert.equal(chain.chain.length,2);assert.notEqual(chain.runId,origin);
@@ -430,11 +427,6 @@ test('dispatched limited work spends one work round and is assessed after the wa
   const {result,turns,history}=await scenario('provider-work-'+preDispatchRefusal,{turn:(request,n)=>request.role==='assess'?complete('assess',assessment(n===1?'continue':'achieved'),request):n===1?{state:'incomplete',kind:'provider',reason:'rate',providerLimit:{provider:'codex',reason:'rate-limit',message:'rate',resetAt:Date.now()+1000},preDispatchRefusal}:complete('work',work(),request)});
   assert.equal(result.state,'achieved');assert.equal(result.assessments,2);assert.equal(result.workRoundsUsed,1);assert.equal(turns.filter(row=>row.role==='work').length,preDispatchRefusal?2:1);assert.equal(timers(history),1);
  }
-});
-
-test('plain Goal Direct runs no preparation stage',async()=>{
- const value=await scenario('plain',{turn:(request,n)=>request.role==='work'?complete('work',work(),request):complete('assess',assessment(n===1?'continue':'achieved'),request)});
- assert.equal(value.result.state,'achieved');assert.equal(value.preparations.length,0);assert.equal(value.result.reviewedPreparation,undefined);
 });
 
 const refusal=(kind,extra={})=>({state:'incomplete',kind,reason:kind+' refused before dispatch',preDispatchRefusal:true,effects:[],...extra});

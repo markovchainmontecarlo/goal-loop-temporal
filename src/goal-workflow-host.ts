@@ -18,7 +18,7 @@ import {goalWorkflowInputSchema,goalDocumentProblem,assessmentReportSchema,workR
 import {assessmentCanWork} from './goal-workflow-contract.js';
 import {checkoutRoot,writerLock} from '../tools/execution-candidates.mjs';
 import {runDeliveryCommand} from '../tools/hosted-delivery.mjs';
-import {canonicalPlanningPath,planningArtifacts,savedGoalPlanProblem} from '../tools/goal-preparation.mjs';
+import {canonicalPlanningPath,planningArtifacts,savedPlanProblem} from '../tools/goal-preparation.mjs';
 import {previewSchema} from '../tools/candidate-environment.mjs';
 import {uncertainEffects} from './goal-effect-evidence.mjs';
 import {handoffPath} from './goal-documents.mjs';
@@ -98,9 +98,6 @@ export function admitGoalInput(raw:unknown,host:GoalHostOptions,agentHost:AgentH
   return profile;
  };
  const profile=selectedProfile(input.backend,input.sessions);
- if(input.preparation)throw Error('Planned mode (input preparation) requires an independent preparationReview backend and procedure');
- // Predecessor import and alternation belong to arrangements this example does not include; refuse them instead of ignoring them.
- if(input.predecessor||input.alternating)throw Error('This example runs Plain Goal Direct only; predecessor and alternating inputs are unsupported');
  return {input,profile};
 }
 /** The confirmed GOAL.md bound at start: exact bytes, explicit scope and no proposal marker. */
@@ -121,7 +118,6 @@ export function prepareGoalWorkflow(raw:unknown,goalHost:GoalHostOptions,agentHo
  * infer quota/entitlement, start execution or participate in recovery. */
 export async function resolveGoalProvider(raw:unknown,goalHost:GoalHostOptions,agentHost:AgentHostOptions,options:{backends:GoalWorkflowInput['backend'][];probe:(profile:AcpProfile,backend:GoalWorkflowInput['backend'])=>Promise<any>}){
  const host=validateGoalHost(goalHost),agent=validateAgentHost(agentHost),input=goalWorkflowInputSchema.parse(raw);
- if(input.predecessor)throw Error('Provider selection requires a fresh Goal; recovery retains the exact backend');
  if(!options.backends.length)throw Error('An explicitly authorized ordered backend list is required');
  const observations:{backend:GoalWorkflowInput['backend'];state:'available'|'unavailable'|'unknown';reason:string;authentication?:{kind:string}}[]=[];
  // Validate the entire authorized list before probing or choosing any option.
@@ -232,7 +228,7 @@ export function createGoalWorkflowActivities(goalHost:GoalHostOptions,agentHost:
  const host=validateGoalHost(goalHost),agent=validateAgentHost(agentHost),principles=engineeringPrinciples();
  if(!isDeepStrictEqual(host.resource,agent.resource))throw Error('Goal/agent resource mismatch');
  const evidenceRoot=join(host.workspace,'evidence');
- // A Git target is a selected checkout: turns hold its writer lock after the workspace lock, and each direct work round ends in a runtime commit.
+ // A Git target is a selected checkout: turns hold its writer lock after the workspace lock, and the runtime commits changed files at work-round boundaries.
  let checkout:string|undefined;if(host.target){try{checkout=checkoutRoot(host.target);}catch{/* A plain directory target has no commits. */}}
  const commitTarget=async(directory:string,label:string)=>{
   if(!checkout)return;let row:object;
@@ -251,7 +247,7 @@ export function createGoalWorkflowActivities(goalHost:GoalHostOptions,agentHost:
   },
   /** Retain and restore the fixed admitted goal and its GOAL.md view. */
   /** Called once per attempt. Restores an externally edited GOAL.md view from the admitted bytes; a storage failure is unavailability, never an authority change. */
-  async goalWorkflowAdmit({input,revision,continuation}:{input:GoalWorkflowInput;revision:number;continuation?:GoalContinuation;importPredecessor?:boolean}):Promise<GoalAdmission> {
+  async goalWorkflowAdmit({input,revision,continuation}:{input:GoalWorkflowInput;revision:number;continuation?:GoalContinuation}):Promise<GoalAdmission> {
    const {workflow}=execution();
    try{admitGoalInput(input,host,agent);}catch(error){return {state:'refused',kind:'authority',reason:message(error)};}
    try{
@@ -307,10 +303,9 @@ export function createGoalWorkflowActivities(goalHost:GoalHostOptions,agentHost:
    const directory=attemptDirectory(evidenceRoot,workflow.workflowId,workflow.runId,info.activityId,String(info.attempt));mkdirSync(directory,{recursive:true,mode:0o700});
    const evidence:TurnEvidence={directory,runId:workflow.runId,activityId:info.activityId,attempt:info.attempt};
    const timeoutMs=request.input.bounds?.turnTimeoutMs,requestPath=join(directory,'request.json'),identity={workflowId:workflow.workflowId,runId:workflow.runId,activityId:info.activityId,attempt:info.attempt};
-   // The work warning belongs to this direct work turn alone; preparation and assessment turns never arm it. It needs only the live route.
-   const warning=request.role==='work'&&!request.preparation?request.input.workWarning:undefined;
+   // The work warning belongs to this work turn alone; assessment turns never arm it. It needs only the live route.
+   const warning=request.role==='work'?request.input.workWarning:undefined;
    const controlled=!!client&&request.messageSequence!==undefined||!!warning;
-   const frozenChecks:string[]=[...(request.frozenChecks??[])];
    const planning=host.planning;
    writeFileSync(requestPath,redact(JSON.stringify({
     planning,planningInstructions:host.planning?.instructions.map(path=>({path,text:readFileSync(path,'utf8')})),
@@ -319,7 +314,7 @@ export function createGoalWorkflowActivities(goalHost:GoalHostOptions,agentHost:
     goal:{revision:request.goal.revision,sha256:request.goal.sha256,text:confirmed.toString('utf8')},
     handoffFile:host.handoff,handoff:optional(join(host.workspace,host.handoff!))?.toString('utf8')??'',
     workFailure:request.workFailure,assessment:request.assessment??null,work:request.work??null,failures:request.failures??[],archive:request.archive,effects:request.effects??[],
-    frozenChecks,messages:request.messages??[],messageSequence:request.messageSequence??0,principles,
+    messages:request.messages??[],messageSequence:request.messageSequence??0,principles,
     review:request.role==='assess'&&request.review?{...request.review,directory:attemptDirectory(evidenceRoot,request.review.workflowId??workflow.workflowId,request.review.runId??workflow.runId,request.review.activityId,String(request.review.attempt))}:null,
     ...(host.preview?{preview:host.preview}:{}),backend:selectedInput.backend,profile,capabilities:host.capabilities,target:host.target,...(checkout?{checkout}:{}),sources:agent.sources,workspace:host.workspace,directory,timeoutMs,...(controlled?{control:true}:{})
    })),{flag:'wx',mode:0o600});
@@ -349,9 +344,9 @@ export function createGoalWorkflowActivities(goalHost:GoalHostOptions,agentHost:
     const observed='builtin' in profile?hasCurrentGoalEvidence(directory):new Set<string>(observations.filter(row=>row.type==='observation'&&row.kind!=='context').map(row=>row.id));
     if(assess){
      const parsed=assessmentReportSchema.safeParse(result.value);if(!parsed.success)return unfinished('invalid-output',parsed.error.message);
-     const problem=assessmentProblem(parsed.data,observed,result.effects,request.development);if(problem)return unfinished('invalid-output',problem);
+     const problem=assessmentProblem(parsed.data,observed,result.effects);if(problem)return unfinished('invalid-output',problem);
      const report=parsed.data,canWork=assessmentCanWork(report,request);
-     const planProblem=canWork?savedGoalPlanProblem(planning,join(host.workspace,host.handoff!),false):undefined;if(planProblem)return unfinished('invalid-output',planProblem);
+     const planProblem=canWork?savedPlanProblem(planning,join(host.workspace,host.handoff!)):undefined;if(planProblem)return unfinished('invalid-output',planProblem);
      return {state:'complete',role:'assess',report:parsed.data,effects:result.effects,evidence,...(result.checkpoint?{checkpoint:result.checkpoint}:{})};
     }
     const parsed=workReportSchema.safeParse(result.value);if(!parsed.success)return unfinished('invalid-output',parsed.error.message);
@@ -359,7 +354,7 @@ export function createGoalWorkflowActivities(goalHost:GoalHostOptions,agentHost:
     return {state:'complete',role:'work',report:parsed.data,evidence,...(result.checkpoint?{checkpoint:result.checkpoint}:{})};
    })();return turnResult;}finally{
     clearTimeout(timer);clearInterval(pulse);context.cancellationSignal.removeEventListener('abort',abort);
-    // The work round's settled files become a commit labelled with its actual outcome, including an interrupted work round.
+    // Files the work round changed become a commit labelled with its actual outcome, including an interrupted work round; an unchanged tree makes none.
     if(direct)await commitTarget(directory,'Goal direct work round '+(request.workRoundsUsed??0)+': '+(turnResult?.state==='complete'?'complete':turnResult?.state==='incomplete'?'incomplete ('+turnResult.kind+'): '+turnResult.reason.slice(0,2000):'interrupted'));
    }
  }

@@ -12,12 +12,12 @@ import {z} from 'zod';
 import {runAcpTurn} from './agent-acp.mjs';
 import {createAgentToolBridge} from './agent-tool-bridge.mjs';
 import {createSourceTools,sourceToolSchemas,sourceToolDescriptions,redact} from './authoring-sources.mjs';
-import {assessmentReportSchema,workReportSchema,assessmentCanWork,openDevelopmentGraph} from './goal-workflow-contract.js';
+import {assessmentReportSchema,workReportSchema,assessmentCanWork} from './goal-workflow-contract.js';
 import {writeWorkingDocument} from './goal-documents.mjs';
-import {savedGoalPlanProblem} from '../tools/goal-preparation.mjs';
+import {savedPlanProblem} from '../tools/goal-preparation.mjs';
 import {turnPrompt} from './goal-workflow-prompts.mjs';
 
-export const goalPlanningEligible=packet=>!!packet.planning&&packet.role==='assess'&&!openDevelopmentGraph(packet.development)&&(packet.finalAssessment===false||packet.development?.state==='complete')&&!(packet.effects??[]).length;
+export const goalPlanningEligible=packet=>!!packet.planning&&packet.role==='assess'&&packet.finalAssessment===false&&!(packet.effects??[]).length;
 
 export {uncertainEffects} from './goal-effect-evidence.mjs';
 import {uncertainEffects} from './goal-effect-evidence.mjs';
@@ -82,7 +82,7 @@ export async function runGoalTurn(packet,{signal,announce}){
   if(packet.profile?.builtin==='claude')command=await createHostCommand({profile:packet.profile,cwd,directory},signal);
   const files=createSourceTools([{id:'workspace',path:workspace,exclude:['.goal-workflow.lock']}],{replyBytes:toolReplyBytes-256}),definitions={};
   if(!packet.target)for(const [name,source]of [['list_workspace','list_files'],['search_workspace','search'],['read_workspace','read_file']])definitions[name]=definition(name,'read',{description:sourceToolDescriptions[source].replace('granted source','goal workspace'),input:sourceToolSchemas[source].omit({sourceId:true}),run:args=>files[source]({...args,sourceId:'workspace'})});
-  // Every role's commands are recorded effects; an assessor's uncertain command becomes an unsettled effect for the next assessment.
+  // Claude host commands record intent and result for every role; the handler decides when an uncertain command ends the turn.
   if(command)definitions.command=definition('command','act',command.tool);
   if(preview)definitions.open_preview=definition('open_preview','observe',preview.tool);
   definitions.write_handoff=definition('write_handoff','context',{description:'Atomically save concise durable working notes: designated-plan pointer, decisions, corrected assumptions, evidence, uncertainty and useful commands. Keep a plan here only when no designated plan location exists. Context saves do not prove achievement.',input:z.object({text:z.string().min(1)}),run:({text})=>writeWorkingDocument(workspace,packet.handoffFile??'HANDOFF.md',text)});
@@ -99,11 +99,11 @@ export async function runGoalTurn(packet,{signal,announce}){
   const schema=role==='assess'?assessmentReportSchema:workReportSchema;
   const corroborate=report=>{
    // A worker handoff needs a saved plan; rejecting here lets the assessor still write it.
-   if(role==='assess'&&assessmentCanWork(report,packet)){const problem=savedGoalPlanProblem(packet.planning,join(workspace,packet.handoffFile??'HANDOFF.md'),packet.plannedDirect);if(problem)throw Error(problem);}
+   if(role==='assess'&&assessmentCanWork(report,packet)){const problem=savedPlanProblem(packet.planning,join(workspace,packet.handoffFile??'HANDOFF.md'));if(problem)throw Error(problem);}
    const file=join(directory,'observations.jsonl');
    const rows=existsSync(file)?readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse):[];
    const observed='builtin' in (packet.profile??{})?hasCurrentGoalEvidence(directory):new Set(rows.filter(row=>row.type==='observation'&&row.kind!=='context').map(row=>row.id));
-   const problem=role==='assess'?assessmentProblem(report,observed,effects,packet.development):workProblem(report,observed);
+   const problem=role==='assess'?assessmentProblem(report,observed,effects):workProblem(report,observed);
    if(problem)throw Error(problem);
   };
   const submission=createReportSubmission({sanitize:text=>redact(bridge.redact(text)),path:join(directory,'report-submission.json'),schema,validate:corroborate,log:event=>appendFileSync(join(directory,'provider.jsonl'),JSON.stringify({...event,observedAt:new Date().toISOString()})+'\n',{mode:0o600})});
@@ -120,7 +120,7 @@ export async function runGoalTurn(packet,{signal,announce}){
   writeFileSync(join(directory,'terminal-result.json'),redact(JSON.stringify({identity:packet.identity,observedAt:new Date().toISOString(),state:turn.state,kind:turn.kind,reason:turn.reason,validationScope:'tool-submission-and-schema',reportValidity:turn.state==='complete'?'valid':turn.kind==='invalid-output'?'invalid':'unknown'})),{mode:0o600});
   // Only a host-validated Activity result can acknowledge this candidate checkpoint.
   if(turn.state==='complete'&&role==='assess'&&assessmentCanWork(turn.value,packet)){
-   const problem=savedGoalPlanProblem(packet.planning,join(workspace,packet.handoffFile??'HANDOFF.md'),packet.plannedDirect);
+   const problem=savedPlanProblem(packet.planning,join(workspace,packet.handoffFile??'HANDOFF.md'));
    if(problem)return {state:'incomplete',kind:'invalid-output',reason:problem,effects};
   }
   const sessionId=turn.metadata?.sessionId;

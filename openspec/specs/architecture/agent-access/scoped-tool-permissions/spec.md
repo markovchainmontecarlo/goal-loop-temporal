@@ -41,7 +41,7 @@ Noninteractive native turns in an explicitly restricted mode SHALL refuse operat
 - **THEN** the existing host admission executes the allowed handler without requiring human approval.
 
 ### Requirement: Usable scoped discovery
-Host scoped discovery, used by explicitly selected custom adapters and the repository-read route, SHALL return bounded relative directory results with explicit continuation and support literal subtree search. Disposable dependency, build and scratch trees SHALL be excluded from default discovery while remaining explicitly addressable within admitted reads. Truncation SHALL identify unreturned results rather than claim a complete search.
+Host scoped discovery, used by explicitly selected custom adapters and targetless workspaces, SHALL return bounded relative directory results with explicit continuation and support literal subtree search. Disposable dependency, build and scratch trees SHALL be excluded from default discovery while remaining explicitly addressable within admitted reads. Truncation SHALL identify unreturned results rather than claim a complete search.
 
 #### Scenario: Large scratch subtree
 - **WHEN** an ordinary API directory contains thousands of disposable scratch files

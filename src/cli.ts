@@ -1,4 +1,4 @@
-/** The Plain Goal Direct CLI for one run directory: init writes its native configuration; start, status, result, cancel, message, watch,
+/** The Goal Loop CLI for one run directory: init writes its native configuration; start, status, result, cancel, message, watch,
  * inspect and recover use native Temporal controls on the exact execution saved in execution.json; select-provider resolves the ordered
  * backends by metadata probe before a fresh start. */
 import {Client,Connection,WorkflowContinuedAsNewError} from '@temporalio/client';

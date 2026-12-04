@@ -49,6 +49,9 @@ test('the standalone host refuses settings of arrangements it does not include',
  const f=fixture();
  for(const extra of [{preparationReview:{backend:{kind:'acp',agent:'claude',model:'opus',effort:'medium'},instructions:[f.procedure]}},{developmentTemplate:{path:join(f.dir,'template.json'),sha256:'0'.repeat(64)}}])
   assert.throws(()=>validateGoalHost({resource,workspace:f.workspace,target:f.target,...extra}),/Unrecognized key/);
+ const input={resource,goalSha256:'a'.repeat(64),backend:{kind:'acp',agent:'claude',model:'opus',effort:'medium'}};
+ for(const extra of [{preparation:{rounds:3}},{predecessor:{workflowId:'w',runId:'r'}},{alternating:{order:['direct','development'],graphPolicy:'retire-at-phase-boundary'}}])
+  assert.throws(()=>admitGoalInput({...input,...extra},{resource},{resource}),/Unrecognized key/);
 });
 
 const claude={id:'claude',builtin:'claude',authentication:{mode:'existing',expectedKind:'account'}};
@@ -74,7 +77,7 @@ test('ordered provider selection validates the whole list, then probes in order 
  const identityless=await resolveGoalProvider(input,host,agent,{backends:[backends.claude],probe:async()=>({state:'complete',metadata:{authentication:{kind:'account'}}})});
  assert.equal(identityless.observations[0].state,'unknown','continuing sessions need an observed account identity');
  await assert.rejects(resolveGoalProvider(input,host,agent,{backends:[{...backends.claude,model:'other'}],probe:async()=>outcomes.codex}),/Ordered backend is not admitted by host/);
- await assert.rejects(resolveGoalProvider({...input,predecessor:{workflowId:'w',runId:'r'}},host,agent,{backends:[backends.claude],probe:async()=>outcomes.codex}),/Provider selection requires a fresh Goal/);
+ await assert.rejects(resolveGoalProvider({...input,predecessor:{workflowId:'w',runId:'r'}},host,agent,{backends:[backends.claude],probe:async()=>outcomes.codex}),/Unrecognized key/);
  await assert.rejects(resolveGoalProvider(input,host,agent,{backends:[],probe:async()=>outcomes.codex}),/explicitly authorized ordered backend list/);
 });
 

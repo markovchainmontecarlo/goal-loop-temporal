@@ -16,21 +16,29 @@ assess ─▶ work ─▶ assess ─▶ work ─▶ assess ─▶ … ─▶ ach
 
 - A run has a **workspace** and usually a separate **target**. The workspace holds `GOAL.md` (fixed: the run is
   bound to its SHA-256 and restores it if edited), `HANDOFF.md` (working notes and, by default, the plan) and
-  `evidence/`. The target is the Git checkout the worker changes; each work round ends in a commit labelled with
-  its outcome. A run without a target works through a capability module instead (see [Setup](docs/SETUP.md#configuration)).
-- The run assesses first and after every work round. Work rounds default to 5 (`bounds.workRounds`); a work
-  round is never retried.
-- **Assessor**: checks the current state itself, delegates a focused check to a fresh in-session subagent on
-  every ordinary assessment, saves the plan, and decides `achieved` or `continue`. Its session continues across
-  assessments by default.
-- **Worker**: a fresh session per work round that works toward the whole goal and reports its evidence.
-- Both roles use the selected provider's native tools plus host tools: `command` (Claude's Bash is aliased to
-  it, so every command is a recorded effect the host settles), `write_handoff` and `submit_report`, and the
-  configured preview and capability tools. The host validates each report and returns problems to the model as
-  tool errors to correct in the same turn.
-- `achieved` needs evidence observed in that assessment and no unsettled effects. An interrupted turn or an
-  uncertain command becomes an uncertain effect that the next assessment must observe and settle.
-- Messages sent while the goal runs (`messageGoal` Update) refine the work and reach a live session; the
+  `evidence/`. The target is the directory the worker changes. When it is a Git checkout, the runtime commits
+  changed files before and after each work round, labelling the second commit with the round's outcome; an
+  unchanged tree or a plain directory gets no commit. A run without a target works through a capability module
+  instead (see [Setup](docs/SETUP.md#configuration)).
+- The run assesses first and after every work round, including the last one unless `bounds.assessAfterLastWork`
+  is `false`. Work rounds default to 5 (`bounds.workRounds`); a work round is never retried.
+- **Assessor**: checks the current state itself, asks for a focused check from an in-session subagent on every
+  ordinary assessment, saves the plan, and decides `achieved` or `continue`. The provider decides what context
+  that subagent receives; observed Codex subagents forked the assessor's conversation. The assessor session
+  continues across assessments by default (`sessions.assess`).
+- **Worker**: works toward the whole goal and reports its evidence, in a fresh session per work round by default
+  (`sessions.work`).
+- Both roles use the selected provider's native tools plus the host tools `write_handoff` and `submit_report`.
+  Claude sessions also receive the host `command` tool, with Bash aliased to it, so each command's intent and
+  result are recorded and its process group is settled; Codex commands are native tool calls that the host does
+  not record individually. The preview and capability `act` tools are worker-only. The host validates each
+  report and returns problems to the model as tool errors to correct in the same turn.
+- `achieved` needs evidence observed in that assessment and no unsettled effects. An interrupted turn leaves a
+  `native-turn` effect that the next assessment must observe and settle. An uncertain Claude host command ends a
+  work turn or a planning-eligible assessment, whose recorded actions then become unsettled effects; in other
+  assessments the turn continues and the command stays in that turn's observation log.
+- Messages sent while the goal runs (`messageGoal` Update) refine the work and reach every later turn. Claude
+  sessions also receive them live in the in-flight prompt; Codex reports live delivery `unsupported`. The
   `goalWorkflowStatus` Query reports progress; long runs continue as new with archived state.
 
 
@@ -61,7 +69,7 @@ A successful report submission proves storage and validation, not that the reque
 | Regression checks | [`test/`](test/), [`scripts/check-specs.mjs`](scripts/check-specs.mjs) |
 
 
-The build generates a patched copy of the pinned Codex ACP adapter. The patch owns authentication labeling, launcher-owned transport and explicitly selected repository-read behavior. It verifies the upstream bundle hash before applying changes; update the patch and its checks together when upgrading the adapter.
+The build generates a patched copy of the pinned Codex ACP adapter. The patch owns authentication labeling, launcher-owned transport, refusal of ambient configuration that collides with host bridges, required host-bridge startup and title-generation suppression. It verifies the upstream bundle hash before applying changes; update the patch and its checks together when upgrading the adapter.
 
 ## Contracts and contributions
 
@@ -82,8 +90,7 @@ The local suite distinguishes scripted model choices through real adapters, nati
 host admission and CLI controls. Scripted checks establish the exercised routing and evidence behavior;
 they do not establish a model's judgment quality. See [verification commands](docs/SETUP.md#verify-changes).
 
-- This workflow runs one assessor–worker loop. Admission refuses preparation-review, development,
-  alternating and fresh-predecessor-import arrangements.
+- This workflow runs one assessor–worker loop.
 - A cold adapter start can exceed the fixed 15-second initial authentication-observation bound.
   The attempt then fails before a prompt and the Workflow applies its existing retry policy.
 - The built-in preview is a worker operation. Assessor verification uses its available observations

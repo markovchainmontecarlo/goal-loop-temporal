@@ -51,8 +51,6 @@ export function hostOwnedSettingProblem(profile){
   if(profile.codexConfig?.web_search==='cached'&&(profile.configOptions?.mode??'agent-full-access')==='agent-full-access')return "codexConfig.web_search 'cached' is refused in agent-full-access mode, where the pinned Codex runs live web search; select configOptions.mode 'agent' or a restricted mode for cached search";
  }
 }
-/** Codex launcher marker for the explicit repository-read route; it selects the retained patch suppression. */
-export const repositoryReadMarker='PIPELINE_CODEX_REPOSITORY_READ';
 /** Probes discover metadata only: session _meta and Codex configuration do not apply; configOptions are checked against the advertised catalog. */
 export function probeProfile(profile){const {sessionMeta,codexConfig,...rest}=profile??{};return rest;}
 export class AcpRefusal extends Error {constructor(kind,message){super(message);this.kind=kind;}}
@@ -105,7 +103,7 @@ function controlOption(options,category,builtin){
 /** Provider processes inherit the Worker environment. The fixed provider routing and the host's own process-coordination state
  * (every PIPELINE_* variable except the inherited writer-lock descriptors) stay host-owned. Account routes drop credential and
  * backend redirection variables; API routes keep them and rely on the expected-kind check. Defaults apply only when unset. */
-export function acpProcessEnvironment(profile,{repositoryRead=false}={}){
+export function acpProcessEnvironment(profile){
  const env={...process.env};
  for(const key of Object.keys(env))if(key.startsWith('PIPELINE_')&&key!=='PIPELINE_WRITER_LOCK_FDS')delete env[key];
  for(const key of ['DEFAULT_AUTH_REQUEST','MODEL_PROVIDER','CODEX_CONFIG','CODEX_PATH','APP_SERVER_LOGS','CLAUDE_CODE_EXECUTABLE'])delete env[key];
@@ -115,8 +113,7 @@ export function acpProcessEnvironment(profile,{repositoryRead=false}={}){
   env.CODEX_HOME=profile.runtimeHome;env.MODEL_PROVIDER='openai-http';
   env.CODEX_CONFIG=JSON.stringify({model_auto_compact_token_limit:400000,...profile.codexConfig,model_providers:{'openai-http':{name:'OpenAI HTTP',wire_api:'responses',requires_openai_auth:true,supports_websockets:false,supports_standalone_web_search:true}}});
   // Native unset-default knob: an inherited INITIAL_AGENT_MODE remains the operator's explicit choice.
-  if(repositoryRead){env.INITIAL_AGENT_MODE='read-only';env[repositoryReadMarker]='1';}
-  else if(profile.configOptions?.mode===undefined)env.INITIAL_AGENT_MODE??='agent-full-access';
+  if(profile.configOptions?.mode===undefined)env.INITIAL_AGENT_MODE??='agent-full-access';
  }
  if(profile.builtin==='claude'){
   if(profile.authentication?.expectedKind==='account')for(const key of claudeAccountRoutingKeys)delete env[key];
@@ -203,10 +200,10 @@ export class AcpSession {
   const descriptors=(process.env.PIPELINE_WRITER_LOCK_FDS??'').split(',').filter(Boolean).map(Number);
   if(!descriptors.every(fd=>Number.isSafeInteger(fd)&&fd>=3))throw new AcpRefusal('unsupported','Invalid native writer lock descriptor');
   const stdio=Array.from({length:Math.max(3,...descriptors.map(fd=>fd+1))},(_,fd)=>fd<3?'pipe':descriptors.includes(fd)?fd:'ignore');
-  const child=this.child=spawn(this.profile.executable,this.profile.args??[],{cwd,env:this.launchEnvironment=acpProcessEnvironment(this.profile,{repositoryRead:!!this.request.repositoryRead}),stdio});
+  const child=this.child=spawn(this.profile.executable,this.profile.args??[],{cwd,env:this.launchEnvironment=acpProcessEnvironment(this.profile),stdio});
   this.exited=new Promise(resolve=>{child.once('error',error=>resolve({error}));child.once('close',(code,signal)=>resolve({code,signal}));});
   child.stderr.on('data',bytes=>this.event({type:'stderr',text:redact(bytes.toString())}));
-  const app=client({name:'openspec-temporal'}),delivered=method=>this.notificationGates.get(method)?.shift()?.();
+  const app=client({name:'goal-loop-temporal'}),delivered=method=>this.notificationGates.get(method)?.shift()?.();
   app.onRequest('session/request_permission',({params,signal:requestSignal})=>{
    const announced=this.toolCalls.get(params.toolCall?.toolCallId),raw=params.toolCall?.rawInput??announced?.rawInput;
    const fixed=!this.reportOnly&&this.collecting&&params.sessionId===this.sessionId&&announced?._meta?.is_mcp_tool_call===true&&raw&&typeof raw.server==='string'&&typeof raw.tool==='string'&&this.request.mcpServers.some(server=>server.name===raw.server)&&this.request.allowedTools.includes('mcp__'+raw.server+'__'+raw.tool);
@@ -232,7 +229,7 @@ export class AcpSession {
   // Drain async SDK handlers before their following response/replay boundary.
   const gates=this.notificationGates,readable=transport.readable.pipeThrough(new TransformStream({async transform(message,controller){let done;if(['session/update','_auth/status_update'].includes(message.method)){done=new Promise(resolve=>{const queue=gates.get(message.method)??[];queue.push(resolve);gates.set(message.method,queue);});}controller.enqueue(message);if(done)await done;}}));
   this.connection=app.connect({...transport,readable});
-  this.initialized=await this.connection.agent.request('initialize',{protocolVersion:1,clientCapabilities:{fs:{readTextFile:false,writeTextFile:false},terminal:false,session:{notices:{}},...(this.profile.builtin?{_meta:{jetbrains:{air:{version:1,capabilities:['sessionFailure']}}}}:{})},clientInfo:{name:'openspec-temporal',version:'1'}});
+  this.initialized=await this.connection.agent.request('initialize',{protocolVersion:1,clientCapabilities:{fs:{readTextFile:false,writeTextFile:false},terminal:false,session:{notices:{}},...(this.profile.builtin?{_meta:{jetbrains:{air:{version:1,capabilities:['sessionFailure']}}}}:{})},clientInfo:{name:'goal-loop-temporal',version:'1'}});
   this.event({type:'initialize',response:this.initialized});
   if(this.initialized.protocolVersion!==1)throw new AcpRefusal('unsupported','Stable ACP v1 required');
   const capabilities=this.initialized.agentCapabilities;
@@ -247,11 +244,10 @@ export class AcpSession {
   const selection=this.request.selection;let meta;
   if(this.profile.builtin==='claude'){
    const {claudeCode={},...nativeMeta}=this.profile.sessionMeta??{},{options:_,...nativeClaude}=claudeCode,options=claudeSessionOptions(this.profile);
-   const command=commandAlias(this.request.allowedTools),repositoryRead=!!this.request.repositoryRead;
+   const command=commandAlias(this.request.allowedTools);
    if(command){const problem=hostCommandSettingsProblem(this.profile,cwd);if(problem)throw new AcpRefusal('unsupported',problem);}
+   // Sessions keep the provider's native tools, settings sources and plugins.
    meta={...nativeMeta,claudeCode:{...nativeClaude,options:{...options,
-    // The explicit repository-read route keeps its non-effectful suppression; full-access sessions keep native tools and sources.
-    ...(repositoryRead?{tools:[],settingSources:[],plugins:[],strictMcpConfig:true,allowDangerouslySkipPermissions:false}:{}),
     // Native Bash starts detached groups the host cannot settle; the alias covers model-emitted calls and the denial covers harness calls.
     ...(command?{toolAliases:{...options.toolAliases,Bash:command},disallowedTools:[...(options.disallowedTools??[]),'Bash']}:{}),
     ...(this.request.mcpServers.length?{env:{...claudeBridgeEnvironment(),...options.env}}:{}),
@@ -273,19 +269,18 @@ export class AcpSession {
  /** Explicit configOptions first, then the provider-native full-access default unless an explicit native choice already decides the mode. */
  async applyNativeOptions(){
   const requested=this.profile.configOptions??{},options=claudeSessionOptions(this.profile);
-  if(this.request.repositoryRead&&requested.mode!==undefined)throw new AcpRefusal('unsupported','configOptions.mode is refused on the repository-read route, which selects its own non-effectful mode');
   for(const [id,value]of Object.entries(requested)){const option=this.advertised(id,value);if(option.currentValue!==value)await this.set(option,value);}
   const mode=this.option('mode');
   if(requested.mode!==undefined){this.modeOrigin='configured';return;}
   if(this.profile.builtin==='codex'){
    // INITIAL_AGENT_MODE is the native default; an unrecognized inherited value silently falls back to agent, so read it back.
-   const expected=this.launchEnvironment?.INITIAL_AGENT_MODE;this.modeOrigin=process.env.INITIAL_AGENT_MODE&&!this.request.repositoryRead?'inherited':'default';
+   const expected=this.launchEnvironment?.INITIAL_AGENT_MODE;this.modeOrigin=process.env.INITIAL_AGENT_MODE?'inherited':'default';
    if(mode&&expected&&mode.currentValue!==expected)throw new AcpRefusal('unsupported','Effective Codex mode '+mode.currentValue+' differs from INITIAL_AGENT_MODE '+expected);
    return;
   }
   if(this.profile.builtin!=='claude'){this.modeOrigin='adapter';return;}
   const inline=options.settings&&typeof options.settings==='object'?options.settings:{};
-  if(this.request.repositoryRead||options.allowDangerouslySkipPermissions===false||inline.permissions?.disableBypassPermissionsMode==='disable'){this.modeOrigin='native-opt-out';return;}
+  if(options.allowDangerouslySkipPermissions===false||inline.permissions?.disableBypassPermissionsMode==='disable'){this.modeOrigin='native-opt-out';return;}
   if(mode&&allowedValues(mode).includes('bypassPermissions')){this.modeOrigin='default';if(mode.currentValue!=='bypassPermissions')await this.set(mode,'bypassPermissions');return;}
   if(typeof process.geteuid==='function'&&process.geteuid()===0&&!process.env.IS_SANDBOX)throw new AcpRefusal('unsupported','Claude bypassPermissions is unavailable when running as root without IS_SANDBOX; set IS_SANDBOX for a sandboxed root environment or select configOptions.mode');
   // Provider settings files disabled bypass: honor them and report the adapter's resolved mode.

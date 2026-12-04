@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path';
 import { realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
-const RUNTIME_IDENTITY = ['-c', 'user.name=OpenSpec Temporal', '-c', 'user.email=runtime@openspec-temporal.invalid'];
+const RUNTIME_IDENTITY = ['-c', 'user.name=Goal Loop', '-c', 'user.email=runtime@goal-loop-temporal.invalid'];
 
 /** @returns {{stdout:any,status:number|null}}
  * @param {string} cwd @param {string[]} args @param {{env?:NodeJS.ProcessEnv,input?:string|Buffer,encoding?:string,allowExit?:number[]}} options */
@@ -76,8 +76,7 @@ export function checkoutRoot(path) {
   return realpathSync(String(git(path, ['rev-parse', '--show-toplevel']).stdout).trim());
 }
 
-/** The one writer lock of a checkout or side worktree. Direct workers, development roles, checks,
- * environment commands, runtime commits and merges, and Supervisor repair all hold it. */
+/** The one writer lock of a checkout or side worktree. Goal role turns and runtime commits hold it. */
 export function writerLock(path) {
   const root = checkoutRoot(path);
   const common = realpathSync(resolve(root, String(git(root, ['rev-parse', '--git-common-dir']).stdout).trim()));

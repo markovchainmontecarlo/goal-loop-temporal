@@ -106,5 +106,5 @@ test('a designated planning location is written natively by the assessor and val
  const request=JSON.parse(readFileSync(join(result.evidence.directory,'request.json'),'utf8'));
  assert.equal(request.planning.root,join(dir,'planning'));assert.equal(request.planningEligible,true);
  assert.match(request.planningInstructions[0].text,/Planning procedure/);
- assert.ok(offered(second,'assess').has('mcp__goal__submit_report')&&!offered(second,'assess').has('mcp__goal__write_plan'),'Plain Goal Direct has no write_plan route; the plan is written natively');
+ assert.ok(offered(second,'assess').has('mcp__goal__submit_report')&&!offered(second,'assess').has('mcp__goal__write_plan'),'Goal Loop has no write_plan route; the plan is written natively');
 });

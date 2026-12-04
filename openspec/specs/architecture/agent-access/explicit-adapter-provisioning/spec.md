@@ -31,14 +31,14 @@ The pinned Codex profile SHALL use native HTTP Responses transport with existing
 #### Scenario: Native goals in a full-access session
 
 - **WHEN** a full-access Codex session starts
-- **THEN** the adapter's upstream native goal publication runs; on the repository-read route it is suppressed.
+- **THEN** the adapter's upstream native goal publication runs.
 
 ### Requirement: Native in-session features
-Native in-session features, including native goals and subagents, SHALL be available by default; the explicit repository-read route suppresses them. Their availability SHALL NOT be presented as proof that their lifetimes settle with the session.
+Native in-session features, including native goals and subagents, SHALL be available by default. Their availability SHALL NOT be presented as proof that their lifetimes settle with the session.
 
-#### Scenario: Repository-read session
-- **WHEN** a Codex session selects the explicit repository-read route
-- **THEN** native goals, subagents and the other ambient features are suppressed for that session only.
+#### Scenario: Native features in a Codex session
+- **WHEN** a Codex session starts
+- **THEN** native goals and subagents are available, and their availability is not presented as proof that their lifetimes settle with the session.
 
 ### Requirement: Provider SDK ownership
 The ACP session owner SHALL own provider negotiation, authentication, native configuration and session

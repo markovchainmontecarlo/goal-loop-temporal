@@ -4,7 +4,7 @@ import {basename,dirname,isAbsolute,join,resolve} from 'node:path';
 import {z,resourceSchema,backendSchema,supportedBackend,type Resource,type AgentBackend} from './authoring-contract.js';
 import {developmentTaskQueue} from './queue.js';
 import {canonicalSources,within} from './authoring-sources.mjs';
-export type {Resource,AgentBackend,AgentTurnWireInput,AgentTurnWireResult} from './authoring-contract.js';
+export type {Resource,AgentBackend} from './authoring-contract.js';
 export interface SourceRoot {id:string;path:string;exclude?:readonly string[]}
 type JsonObject={[key:string]:unknown};
 /** configOptions: exact advertised ACP config IDs and values. sessionMeta: Claude's native session/new _meta (claudeCode.options). codexConfig: native Codex configuration. */

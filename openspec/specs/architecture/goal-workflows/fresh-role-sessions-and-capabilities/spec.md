@@ -14,8 +14,8 @@ The host SHALL default to continuing assessors and fresh workers, allowing expli
 - **THEN** that tool is unavailable through the assessment interface.
 
 #### Scenario: Assessor command recorded as an effect
-- **WHEN** an assessor runs a host command
-- **THEN** its intent and result are recorded as an effect; an uncertain result becomes an unsettled effect for the next assessment without aborting the assessment turn.
+- **WHEN** an assessor runs the host command supplied to Claude sessions
+- **THEN** its intent and result are recorded in the turn's observation log as an effect.
 
 #### Scenario: Replay of an acknowledged turn
 - **WHEN** native Workflow replay reaches an acknowledged assessment or working result
@@ -30,11 +30,15 @@ The host SHALL default to continuing assessors and fresh workers, allowing expli
 - **THEN** the selected policy applies only to that role without changing its tools, goal or effect-recovery rules.
 
 ### Requirement: Assessment responsibilities
-Assessment SHALL receive observation and context tools and no capability-module `act` tools; eligible assessment may write admitted planning artifacts. Avoiding business effects during assessment SHALL be a responsibility, and its commands SHALL be tracked as effects.
+Assessment SHALL receive observation and context tools and no capability-module `act` tools; eligible assessment may write admitted planning artifacts. Avoiding business effects during assessment SHALL be a responsibility. Where the host supplies its command tool (Claude sessions, unless native settings remove Bash), commands SHALL be tracked as effects. Native Codex commands are provider tool calls, not host-tracked effects; an interrupted Codex turn is covered by its conservative native-turn effect.
 
 #### Scenario: Assessor command times out
-- **WHEN** an assessor command times out with an uncertain outcome
-- **THEN** it is retained as an unsettled effect for the next assessment without aborting the assessment turn.
+- **WHEN** a host command times out with an uncertain outcome during a planning-eligible assessment
+- **THEN** the assessment turn ends incomplete and the command is retained as an unsettled effect for the next assessment.
+
+#### Scenario: Uncertain command in another assessment
+- **WHEN** a host command has an uncertain outcome during an assessment that is not planning-eligible
+- **THEN** the assessment turn continues and the command's intent and uncertain result remain in the turn's observation log.
 
 ### Requirement: Native local Goal admission
 Built-in Codex and Claude local Goal SHALL start sessions in the admitted target, or the goal workspace when no target is admitted, with the provider's full native tools. Responsibilities replace native filesystem grants: assessors observe and verify, workers change the target, and planning writes go only to admitted canonical artifacts. Domain capability modules are optional and remain pinned when supplied.

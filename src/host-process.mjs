@@ -137,5 +137,3 @@ export async function createHostCommand({profile,cwd,directory},signal){
    return run(process.env.SHELL||'/bin/sh',['-c',command],{cwd,env,timeoutMs:timeout});
   }}};
 }
-/** The bridge definition every route uses for the host command: refused calls are tool errors, results are bounded. */
-export const hostCommandDefinition=command=>({description:command.tool.description,schema:command.tool.input,handler:async args=>{const value=await command.tool.run(args);return {...(value.state==='refused'?{isError:true}:{}),content:[{type:'text',text:boundedToolText({value})}]};}});
