@@ -15,34 +15,34 @@ Runtime retention commits SHALL advance the checked-out branch only by compare-a
 - **THEN** the compare-and-swap update fails, nothing is overwritten, and the next boundary commits on the current HEAD
 
 ### Requirement: Worker environment access
-Implementation workers SHALL use their prepared environment for supported local API/database work and, when a preview command is declared, built-in desktop/mobile browser observation. Tools SHALL use the candidate worktree and declared environment, write artifacts beneath its work/evidence boundary and settle owned processes through the existing host lifecycle. Outer Goal tools SHALL NOT be assumed inherited.
+Implementation workers SHALL use their prepared environment for supported local API/database work and, when a preview command is declared, built-in desktop/mobile browser observation. Tools SHALL use the admitted target checkout and declared environment, write artifacts beneath the Goal evidence boundary and settle owned processes through the existing host lifecycle.
 
-#### Scenario: Observe current candidate
+#### Scenario: Observe current source
 - **WHEN** a source worker starts its prepared local preview and captures desktop and narrow views
-- **THEN** the host launch identifies that candidate's source and declared database label; worker captures remain claims readable by that worker rather than exact-tree accepted visual receipts.
+- **THEN** the host launch identifies the target source and declared database label; worker captures remain observations readable by that worker, not verification receipts.
 
 #### Scenario: Reference evidence is separate
-- **WHEN** a candidate compares its local preview with the original product
-- **THEN** it uses admitted reference files/images; the built-in local browser neither inherits outer Goal modules nor assumes authenticated access to an original reference tab.
+- **WHEN** a worker compares its local preview with the original product
+- **THEN** it uses admitted reference files/images; the built-in local browser does not assume authenticated access to an original reference tab.
 
 #### Scenario: Cancellation with browser and server children
 - **WHEN** a turn is cancelled with owned preview/browser processes active
 - **THEN** the existing process owner settles them before replacement or cleanup while leaving borrowed external services and reference tabs untouched.
 
 #### Scenario: Source process lost abruptly
-- **WHEN** a candidate source process ends abruptly while its owned command, preview or browser processes are still running
+- **WHEN** a worker turn process ends abruptly while its owned command, preview or browser processes are still running
 - **THEN** the surviving writer owner settles those separately grouped processes before releasing writer exclusion, so a replacement writer never overlaps them, and borrowed services remain untouched.
 
-### Requirement: One candidate preview and browser owner
+### Requirement: One preview and browser owner
 For a declared preview, the Goal host SHALL start its command and host-owned browser on request, returning origin, endpoint, compatible Playwright client path and per-turn observation directory under existing evidence. Preview availability SHALL follow explicit host configuration, not role denial. No custom capability module SHALL be required.
 
 #### Scenario: Worker scripts browser interaction
-- **WHEN** a candidate role opens its declared preview
+- **WHEN** a worker opens its declared preview
 - **THEN** it can drive the host-launched browser and take desktop/mobile screenshots using ordinary commands and the returned compatible client; no expanding interaction-tool catalog is required.
 
 #### Scenario: Source command timeout
-- **WHEN** a candidate command times out
-- **THEN** the candidate runner terminates the entire owned command process group, closes descendant-held streams and returns failure for diagnosis with uncertainty returned to assessment; uncertain external effects still require observation before repetition.
+- **WHEN** a host command times out
+- **THEN** the host command runner terminates the entire owned command process group, closes descendant-held streams and returns failure for diagnosis with uncertainty returned to assessment; uncertain external effects still require observation before repetition.
 
 ### Requirement: Undeclared preview
 An undeclared preview SHALL remain unavailable, with its missing declaration identified by existing settings/instructions rather than assumed readiness.
@@ -52,7 +52,7 @@ An undeclared preview SHALL remain unavailable, with its missing declaration ide
 - **THEN** no preview starts and the missing declaration is identified.
 
 ### Requirement: Worker observation artifact grants
-Each working turn SHALL receive a per-turn worker-observation directory outside the source tree. Images there SHALL remain worker observations, not accepted verification receipts.
+Each working turn SHALL receive a per-turn worker-observation directory outside the source tree. Images there SHALL remain worker observations, not verification receipts.
 
 #### Scenario: Desktop and mobile screenshots
 - **WHEN** a worker scripts viewport captures through its returned browser endpoint

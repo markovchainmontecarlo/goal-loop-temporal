@@ -147,11 +147,6 @@ export async function resolveGoalProvider(raw:unknown,goalHost:GoalHostOptions,a
 function immutable(path:string,bytes:string|Buffer){try{writeFileSync(path,bytes,{flag:'wx',mode:0o600});}catch(error:any){if(error.code!=='EEXIST'||!readFileSync(path).equals(Buffer.from(bytes)))throw error;}}
 function replace(path:string,bytes:string|Buffer){const temporary=path+'.'+process.pid+'.tmp';writeFileSync(temporary,bytes,{mode:0o600});renameSync(temporary,path);}
 const optional=(path:string)=>existsSync(path)?readFileSync(path):undefined;
-/** Restore only the confirmed goal view after an interrupted authority write; never project working documents. */
-export function repairConfirmedGoal(workspace:string,run:string,revision:number){
- const confirmed=join(run,'goal-'+revision+'.md'),view=join(workspace,'GOAL.md');
- if(existsSync(confirmed)&&!optional(view)?.equals(readFileSync(confirmed))&&(!existsSync(view)||statSync(view).mtimeMs<statSync(confirmed).mtimeMs))replace(view,readFileSync(confirmed));
-}
 /** Missing mutable context can be reconstructed from retained requests, never as goal authority. */
 function restoreWorkingContext(workspace:string,plan:string,root:string,request?:GoalTurnRequest){
  const candidates:{path:string;time:number}[]=[];

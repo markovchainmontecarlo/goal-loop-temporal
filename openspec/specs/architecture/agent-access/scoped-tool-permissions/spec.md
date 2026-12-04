@@ -7,7 +7,7 @@ Current architecture contract for scoped tool permissions in agent-access. This 
 ## Requirements
 
 ### Requirement: Scoped tool permissions
-The system SHALL preserve MCP effect boundaries for host-supplied tools. Explicitly restricted native modes SHALL deny requests outside their selected restriction and refuse escalation. Full-access sessions SHALL NOT be confined by host-derived native rules; accepted verification and generated resources SHALL be protected by runtime hash verification, not native write denial.
+The system SHALL preserve MCP effect boundaries for host-supplied tools. Explicitly restricted native modes SHALL deny requests outside their selected restriction and refuse escalation. Full-access sessions SHALL NOT be confined by host-derived native rules; the confirmed GOAL.md and a pinned capability module SHALL be protected by SHA-256 verification at admission, not native write denial.
 
 #### Scenario: Unexpected permission request
 
@@ -54,8 +54,8 @@ Host scoped discovery, used by explicitly selected custom adapters and targetles
 ### Requirement: Native tools for built-in sessions
 Built-in full-access sessions use native tools; roles SHALL NOT select the host scoped tools implicitly.
 
-#### Scenario: Built-in planning role
-- **WHEN** a built-in planner session starts with no explicit restriction
+#### Scenario: Built-in assessor or worker
+- **WHEN** a built-in assessor or worker session starts with no explicit restriction
 - **THEN** it uses the provider's native tools and receives no host scoped file tools.
 
 ### Requirement: Host-authority preview admission
@@ -73,7 +73,7 @@ Host observation tools own their external access; observations are evidence, not
 - **THEN** the result is evidence for the review and does not by itself establish completion.
 
 ### Requirement: Full provider access by default
-Every built-in Claude and Codex role SHALL use the provider's full-access mode by default: Codex `agent-full-access` and Claude `bypassPermissions`. Frozen and generated resources SHALL be protected by runtime hash verification. Workspace access SHALL NOT grant delivery, publication or nested workflow authority, and machine-wide edits outside the candidate Git tree SHALL NOT be presented as delivered.
+Every built-in Claude and Codex role SHALL use the provider's full-access mode by default: Codex `agent-full-access` and Claude `bypassPermissions`. Workspace access SHALL NOT grant delivery, publication or nested workflow authority, and machine-wide edits outside the target Git checkout SHALL NOT be presented as delivered.
 
 #### Scenario: Default source worker
 - **WHEN** either built-in provider starts an implementation or repair assignment without an explicit restriction

@@ -1,10 +1,9 @@
 import {spawn} from 'node:child_process';
 import {appendFileSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {redactingStream,settleGroup,settleRecordedGroups} from './host-process.mjs';
 /** Internal process seam. Never configurable through public Workflow or host inputs. onStdoutLine receives each complete stdout line; without it stdout is discarded. */
-export async function executeProviderChild(requestPath:string,{signal,executable=process.execPath,parentLifetime=false,args=[fileURLToPath(new URL('./authoring-provider.mjs',import.meta.url)),requestPath],onStdoutLine,onInput}:{signal:AbortSignal;executable?:string;args?:string[];parentLifetime?:boolean;onStdoutLine?:(line:string)=>void;onInput?:(send:(line:string)=>void)=>void}):Promise<{code:number|null;signal:NodeJS.Signals|null}> {
+export async function executeProviderChild(requestPath:string,{signal,executable,args,parentLifetime=false,onStdoutLine}:{signal:AbortSignal;executable:string;args:string[];parentLifetime?:boolean;onStdoutLine?:(line:string)=>void}):Promise<{code:number|null;signal:NodeJS.Signals|null}> {
  return await new Promise((resolveResult,reject)=>{
   if(signal.aborted){reject(signal.reason);return;}
   // Host command/preview groups started by the child live outside its group; it records them so this owner settles them after loss.
@@ -20,7 +19,6 @@ export async function executeProviderChild(requestPath:string,{signal,executable
   const abort=()=>{void settle().catch(()=>{});};
   signal.addEventListener('abort',abort,{once:true});if(signal.aborted)abort();
   child.stdin?.on('error',value=>{error=value;});
-  onInput?.(line=>{if(!child.stdin||child.stdin.destroyed)throw Error('Provider input closed');child.stdin.write(line+'\n');});
   child.once('error',value=>{error=value;});child.once('close',async(code,termination)=>{signal.removeEventListener('abort',abort);diagnostics.end();
    try{await settle();await settleRecordedGroups(groups);if(error)reject(error);else resolveResult({code,signal:termination});}catch(failure){reject(failure);}
   });

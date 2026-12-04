@@ -63,11 +63,11 @@ function writeWorktreeTree(worktreePath, head) {
 
 /**
  * Identity of the complete current worktree content (tracked, untracked, binary, deletions;
- * ignored files excluded), computed without touching the worktree index. Check and review
- * receipts bind to this tree so receipts identify the exact candidate and its policy-qualified outcome.
+ * ignored files excluded), computed without touching the worktree index. Preview launches
+ * report this tree so their observations identify the exact source they served.
  */
 export function worktreeTree(worktreePath) {
-  if (!existsSync(worktreePath)) throw new Error(`Candidate worktree ${worktreePath} does not exist`);
+  if (!existsSync(worktreePath)) throw new Error(`Worktree ${worktreePath} does not exist`);
   return writeWorktreeTree(worktreePath, resolveCommit(worktreePath, 'HEAD'));
 }
 
