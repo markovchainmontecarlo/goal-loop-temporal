@@ -99,7 +99,7 @@ export async function runGoalLoop(raw:GoalWorkflowInput,continuation?:GoalContin
  let closed=false,goal:ConfirmedGoal|undefined=continuation?.goal,development:GoalDevelopmentEvidence|undefined=continuation?.development;
  // One owner of the preparation record in both modes. Its workflowId marks the execution whose stage finished it.
  let reviewedPreparation:GoalPreparationEvidence|undefined=continuation?.reviewedPreparation;
- // Uncertain actions stay attached to every later assessment until one observes them settled; until then no work runs and achievement is refused.
+ // Uncertain actions stay attached until assessed as settled; recovery and independent work may continue, but achievement is refused.
  let unsettled:UncertainEffect[]=[...(continuation?.effects??[])];for(const effect of initial.flatMap(message=>message.effects??[]))if(!unsettled.some(row=>row.id===effect.id))unsettled.push(effect);
  let unassessed:number[]=[...(continuation?.unassessed??[])];
  let review:GoalTurnRequest['review']=continuation?.review,latestWork:WorkReport|undefined=continuation?.work,incomplete:string|undefined=continuation?.incomplete;

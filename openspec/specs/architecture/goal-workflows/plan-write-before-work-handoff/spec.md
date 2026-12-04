@@ -13,6 +13,10 @@ The host SHALL require a saved nonempty designated plan before work: the admitte
 - **WHEN** assessment requests work and no nonempty saved designated plan exists
 - **THEN** report submission rejects it, and a turn that never saves the plan is incomplete instead of launching work.
 
+#### Scenario: Recovery handoff with uncertainty
+- **WHEN** assessment requests another work phase while an effect remains uncertain
+- **THEN** the same saved-plan check applies before dispatch, and unresolved effects remain available to the worker for investigation.
+
 #### Scenario: Supplied initial plan
 - **WHEN** the workspace already contains useful handoff context identifying a usable plan
 - **THEN** the assessor evaluates and can reuse it unchanged without another save, separate planning or loss of completed history.

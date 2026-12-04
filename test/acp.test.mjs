@@ -54,14 +54,17 @@ test('assessor sessions carry the host tool surface, alias Bash to the host comm
  assert.equal(JSON.parse(readFileSync(join(first.evidence.directory,'request.json'),'utf8')).principles,principles);
 });
 
-test('a continue report needs a saved HANDOFF plan; the rejection is corrected through submit_report',async()=>{
+for(const uncertain of [false,true])test('a continue report needs a saved HANDOFF plan'+(uncertain?' with uncertainty retained':'')+'; rejection is correctable',async()=>{
  const plan='# Handoff\n\n- Implement slugify in src/slugify.js and run node --test test/*.test.js.\n';
- const run=await runScenario(root,out(),{handoff:'# Handoff\n',turns:[{request:initial}],script:{assess:[[load,submit(assessment()),{tool:'mcp__goal__write_handoff',input:{text:plan}},submit(assessment()),done]]}});
+ const effect={id:'prior-turn',tool:'native-turn',args:{},reason:'Earlier action outcome unknown'};
+ const report=assessment({effects:uncertain?[{id:effect.id,state:'uncertain',observationIds:[],explanation:'Investigate the earlier action before repetition.'}]:[]});
+ const run=await runScenario(root,out(),{handoff:'# Handoff\n',turns:[{request:{...initial,effects:uncertain?[effect]:[]}}],script:{assess:[[load,submit(report),{tool:'mcp__goal__write_handoff',input:{text:plan}},submit(report),done]]}});
  const [result]=run.results;
  assert.equal(result.state,'complete',result.reason);
  assert.deepEqual(submissions(result.evidence.directory).map(row=>row.accepted),[false,true]);
  assert.match(submissions(result.evidence.directory)[0].reason,/A nonempty saved plan is required before work/);
  assert.equal(readFileSync(join(run.prepared.workspace,'HANDOFF.md'),'utf8'),plan);
+ assert.deepEqual(result.report.effects,report.effects);
 });
 
 test('achievement needs a fresh observation in the turn; an unsupported claim is rejected and corrected',async()=>{
