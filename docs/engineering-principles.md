@@ -323,6 +323,8 @@ When a guarantee conflicts with the intended tradeoff, surface the conflict and 
 
 Reuse evidence that still applies. Use focused checks to gather the minimal evidence needed to show that the required behavior works. Stop verifying once you have that evidence. Spend most of the work round implementing the change and solving problems that affect the outcome. Use independent review where required. Distinguish source findings, implemented behavior, deterministic test results and actual-provider qualification. A successful command, schema-valid report or completed task list does not by itself establish substantive correctness.
 
+Avoid verification loops. Don’t rerun tests, reproduce prior findings, or poll blocked checks.
+
 When drafting or revising instructions, do not introduce exceptions to the stated constraint.
 
 For “Defer tests until the implementation is ready,” write “Run tests once the
