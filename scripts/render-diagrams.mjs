@@ -27,7 +27,8 @@ try {
   const host=document.getElementById('render'); host.innerHTML=rendered.svg;
   await document.fonts.ready;
   const native=host.querySelector('svg');
-  const original=native.outerHTML;
+  const serialize=node=>new XMLSerializer().serializeToString(node);
+  const original=serialize(native);
   const vb=native.viewBox.baseVal;
   const originalViewBox={x:vb.x,y:vb.y,width:vb.width,height:vb.height};
   const nodeRects=[];
@@ -85,8 +86,8 @@ try {
   layer.append(el('text',{x:30,y:footerY,'font-size':11,fill:'#6c7888'},'Workers start fresh each round. Checker context depends on the provider. Blue steps share the main assessor.'));
   layer.append(el('text',{x:30,y:footerY+20,'font-size':11,fill:'#6c7888'},'Normal path shown. Cancellation, provider waits and recovery branches are omitted.'));
   layer.append(el('text',{x:30,y:footerY+40,'font-size':11,fill:'#6c7888'},'Continuing is the default policy; context reconstruction may replace saved conversation history.'));
-  const intact=originalHolder.firstChild.outerHTML===original;
-  return {original,svg:outer.outerHTML,placements,originalViewBox,intact,width,height};
+  const intact=serialize(originalHolder.firstChild)===original;
+  return {original,svg:serialize(outer),placements,originalViewBox,intact,width,height};
  },{source,annotations});
  if(!result.intact)throw Error('Original Mermaid SVG changed');
  await fs.writeFile(path.join(dir,'goal-loop.original.svg'),result.original);
