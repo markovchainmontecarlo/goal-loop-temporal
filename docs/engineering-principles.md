@@ -2,10 +2,11 @@
 
 Portable guidance for designing, implementing and assessing work. Use these principles alongside the confirmed goal, accepted requirements and applicable repository instructions. They do not replace instruction priority, expand scope, grant effects or establish goal achievement by themselves. No personal global AGENTS.md installation is required to read this reference.
 
-
 ### Minimum Necessary Machinery
 
-Minimum Necessary Machinery defines both a design objective and an investigation order.
+**Prefer correctness by construction.** Design interfaces, ownership boundaries and data representations that make invalid states and operations impossible. Eliminate unnecessary choices, duplicate state and competing owners rather than compensate for them with validation, instructions or tests. Keep validation at external boundaries and tests for behavior the design cannot guarantee.
+
+Minimum Necessary Machinery defines a design objective.
 The objective is to minimize total system complexity and the code and mechanisms we must
 own and maintain, while fully preserving required behavior, safety, authority and evidence.
 Complexity includes concepts, dependencies, configuration, state, coordination and the
@@ -28,8 +29,7 @@ Evaluate complexity compositionally. Individually reasonable mechanisms can toge
 competing sources of truth, fragile coordination and unnecessary recovery paths. Prefer one
 coherent owner when it preserves the required outcome with less total complexity.
 
-Additional machinery requires a concrete current need, a named invariant or observed
-capability gap, and evidence that simpler approaches are insufficient. Keep that justification
+Add machinery only to meet a concrete current requirement that simpler behavior or existing capabilities cannot satisfy. Keep that justification
 proportionate to the change; it does not require a separate report or approval ceremony.
 Prefer narrow, removable exceptions and remove them when their justification no longer exists.
 Simplicity never authorizes dropping required behavior, accepted work, safety guarantees or
@@ -114,62 +114,22 @@ Bring related knowledge together when it simplifies interfaces or removes depend
 responsibilities that can be understood independently. Prefer a coherent refactor over a smaller
 patch when it reduces total complexity while preserving required behavior.
 
-Compare materially different designs when the appropriate boundary is unclear. Implement, evaluate
-and revise using focused verification and review. Scale this work to the demonstrated problem;
+Choose boundaries that keep related decisions together and reduce what callers must understand. Scale this work to the demonstrated problem;
 do not expand a local change into an unrelated redesign.
 
-### Investigation before addition
+### Reuse before addition
 
-Investigate these options in order before adding code or machinery:
+Prefer an existing owner or operation over a duplicate implementation. Prefer existing dependency and platform capabilities over equivalent custom code or another dependency.
 
-1. Eliminate the need. Determine whether deletion, simpler behavior, an architectural
-   constraint or deriving information can satisfy the requirement without another mechanism.
-   Preserve required outcomes and explicit user intent; interfaces and implementation details may change to achieve the intended design.
-2. Reuse maintained functionality. Read relevant existing implementations and tests to find
-   an existing owner or operation that satisfies, or nearly satisfies, the need. Consider a
-   correction, extension or coherent refactor before introducing another path.
-3. Use existing dependencies and platform capabilities. Inspect the libraries and native
-   primitives already available, and verify their supported behavior before assuming custom
-   code or an additional dependency is necessary.
-4. Research established external solutions. If existing capabilities are insufficient,
-   search the web and consult primary documentation for maintained packages or standard
-   solutions. Compare their total cost with custom implementation.
-5. Implement the missing capability. When the preceding options are insufficient or more
-   complex overall, write the simplest complete implementation. Extend or consolidate an
-   existing owner where appropriate; introduce a new module when it creates a clearer
-   boundary and reduces total complexity.
-
-This is an investigation order, not a requirement to force reuse or adopt a package. Stop
-when evidence establishes the simplest sufficient approach. Scale investigation to the
-change; an obvious local correction does not require a package survey. Compare materially
-different approaches when a consequential design choice remains unresolved, rather than
-committing to the first plausible mechanism.
+Extend or consolidate an existing owner where appropriate; introduce a new module when it creates a clearer boundary and reduces total complexity.
 
 ### Executable contracts
 
-Back architecture and engineering standards with executable contracts so correctness depends less on
-remembered instructions. Specifications state intended behavior, responsibilities and boundaries; checks
-establish whether the implementation follows them. Develop consequential changes in this order, applied
-proportionally; a small correction needs no new design document, interface or framework:
+Prefer executable contracts over repeated prose rules for required behavior.
 
-1. Define the required outcome and concrete scenarios.
-2. Inspect existing implementations and the native interfaces of the packages, platforms and tools already in use.
-3. Establish the necessary ownership boundaries and caller-facing contracts.
-4. Write meaningful checks that can reject a violating implementation.
-5. Implement the behavior and verify it.
-6. Review the design judgments those checks cannot establish.
+Interface-first means native interfaces first: make existing capabilities directly usable with their native names, configuration and semantics, and create a new interface only when it owns necessary coordination or reduces what callers must understand. It is not a requirement to wrap every dependency or add a configuration vocabulary.
 
-Interface-first means native interfaces first: make existing capabilities directly usable with their native
-names, configuration and semantics, and create a new interface only when it owns necessary coordination or
-reduces what callers must understand. It is not a requirement to wrap every dependency or add a configuration
-vocabulary.
-
-Keep structural, type and behavioral evidence distinct. A type check establishes interface compatibility, but a
-correctly typed implementation can still ignore or overwrite an option; behavioral tests establish that native
-settings reach their owner unchanged. Dependency rules protect intentional ownership boundaries, not directory
-layouts, and each rule references the contract it enforces. When a boundary proves wrong, fix the boundary and
-its contract rather than accumulate exceptions. Passing checks establish only what they exercise; they are not
-proof of every requirement, and they are contributor checks, not a runtime permission system.
+Type compatibility alone does not establish that settings reach their owner unchanged. Dependency rules protect intentional ownership boundaries, not directory layouts, and each rule references the contract it enforces. When a boundary proves wrong, fix the boundary and its contract rather than accumulate exceptions. Passing checks establish only what they exercise; they are not proof of every requirement, and they are contributor checks, not a runtime permission system.
 
 ### Reuse, refactoring and dependencies
 
@@ -199,14 +159,12 @@ simplest sufficient approach; add enforcement only when the requirement or demon
 warrants it. Do not substitute a stronger guarantee for the requested outcome.
 
 A plausible problem is not evidence of a problem. Do not turn uncertainty into requirements
-or chase imagined edge cases away from the user's intended outcome. Resolve relevant uncertainty
-through investigation or disposable experiments, without carrying speculation into the design.
+or chase imagined edge cases away from the user's intended outcome. Do not turn speculation into design requirements.
 Avoid adding maintained machinery unless removing unnecessary behavior or using an existing
 owner cannot meet the demonstrated need.
 
 Do not invent subgoals. A plausible risk, stronger guarantee, or available test does not justify
-a gate or investigation that delays the requested outcome. Do the work and verification needed
-for that outcome; defer adjacent checks that add cost without supplying required evidence.
+a gate or investigation that delays the requested outcome. Complete the requested outcome without adding adjacent work.
 Reuse valid evidence for unchanged work instead of rerunning checks for reassurance.
 
 For “Delete this sentence,” write “Delete this sentence.” Adding “and summarize what
@@ -257,12 +215,10 @@ failure or advancing unrelated work alone is insufficient. Continue useful indep
 configured limits. Checks govern success claims, not permission to recover. Observe uncertain effects
 before repetition. Preserve the distinction between a confirmed outcome and an inability to determine
 the outcome. A timeout, lost connection or failed observation does not establish that an operation
-failed, stopped or never occurred. Report the uncertainty and resolve it through the responsible
-owner when the requested outcome requires it; do not silently convert uncertainty into success,
-absence or failure. Do not add approval gates, coordinators, registries or review loops to enforce these
+failed, stopped or never occurred. Do not report an uncertain outcome as confirmed success, absence or failure. Do not add approval gates, coordinators, registries or review loops to enforce these
 principles.
 
-Health checks establish actual execution progress, not process existence. Quiet time alone is not a stall.
+Quiet time alone is not a stall.
 Use existing execution controls; do not add a separate monitoring service by default.
 
 ## Native Temporal orchestration
@@ -275,9 +231,8 @@ Useful abstractions still belong here. Goal loops may own domain decisions; host
 
 ## Recovery-oriented orchestration
 
-Checks provide facts for choosing the next action. A failed check, rejected report or refused operation
-must not by itself terminate its enclosing workflow. Use the existing owner to repair, observe,
-retry with pacing, wait for restoration or continue independent work. Keep native Temporal retries
+A failed check, rejected report or refused operation
+must not by itself terminate its enclosing workflow. Keep recovery with the existing owner rather than adding a parallel recovery mechanism. Keep native Temporal retries
 and waits visible; do not add a parallel recovery service or registry. Preserve failures honestly.
 Completion checks govern claims, not permission to keep recovering. Explicit cancellation and
 accepted limits remain controlling. Missing human-only access or an unresolved authority conflict
@@ -296,11 +251,13 @@ any further action on the omitted material.
 For “Remove live execution status from the handoff,” write “Remove live execution status
 from the handoff.” Moving it to a separate document adds work.
 
-Own the engineering decisions needed to complete the assigned outcome. Investigate relevant evidence, choose a coherent approach and carry it through. Do not turn routine design choices into questions for the user or leave them as unresolved alternatives.
+Own the engineering decisions needed to complete the assigned outcome. Choose a coherent approach within the requested scope and carry it through. Do not turn routine design choices into questions for the user or leave them as unresolved alternatives.
 
 Preserve the complete assignment when planning or delegating. Do not quietly narrow it, recast required work as optional, or defer necessary integration and cleanup.
 
-State decisions, reasons, results and remaining work directly. Omit rhetorical hedging, boilerplate disclaimers and defensive qualifications. When evidence is incomplete, name the specific unknown and resolve it through the work. Report concrete failures and verification limits accurately.
+State decisions, reasons, results and remaining work directly. Omit rhetorical hedging, boilerplate disclaimers and defensive qualifications. State what the available material establishes and what remains unknown. Report concrete failures and verification limits accurately.
+
+**Excessive reporting prevents understanding.** Omit repeated summaries and process narration.
 
 Consider the purpose of the work. Do not add hedging, disclaimers or qualifications that distract from that purpose or create friction toward the requested outcome. Remove statements that are technically true but do not advance the work.
 
@@ -311,19 +268,21 @@ of the documentation” extends the assignment.
 
 ## Apply within the existing work–assessment loop
 
-Read the applicable principles before choosing or materially revising an approach. During work, investigate existing functionality and dependencies before adding another mechanism. During the existing assessment, consider both progress toward the whole goal and concrete departures from applicable engineering guidance. Reconsider the design as discoveries expose duplication, unnecessary state, shallow interfaces or burdensome coordination.
+Read the applicable principles before choosing or materially revising an approach. During the existing assessment, consider both progress toward the whole goal and concrete departures from applicable engineering guidance. Reconsider the design as discoveries expose duplication, unnecessary state, shallow interfaces or burdensome coordination.
 
 Name the concrete issue, the simpler sufficient alternative and its practical benefit. Use the existing plan and notes to retain useful decisions, discoveries and remaining uncertainty. Apply this guidance within the existing work–assessment loop; do not add another review stage, agent, gate, score, compliance ledger or report schema to apply it.
 
-Treat explicit requirements as binding and design heuristics as judgment aids. Apply explicit engineering requirements; support findings with concrete evidence and consequences. A stylistic preference alone is not a defect. A possible alternative is not automatically a defect. Do not demand monotonic improvement on every design dimension, or repeatedly refactor completed work in search of theoretical perfection. Address material applicable violations while preserving the accepted outcome; finish when that outcome is achieved and no material violation remains.
+Treat explicit requirements as binding and design heuristics as judgment aids. Apply explicit engineering requirements. Distinguish observed violations from preferences and hypothetical concerns. A stylistic preference alone is not a defect. A possible alternative is not automatically a defect. Do not demand monotonic improvement on every design dimension, or repeatedly refactor completed work in search of theoretical perfection. Address material applicable violations while preserving the accepted outcome; finish when that outcome is achieved and no material violation remains.
 
 ## Authority and verification
 
 When a guarantee conflicts with the intended tradeoff, surface the conflict and resolve it at its canonical authority owner before dependent implementation. Authority may intentionally express narrower supported assumptions and need not force implementation of an unnecessarily expensive promise; never rewrite it merely to excuse a defect.
 
-Reuse evidence that still applies. Use focused checks to gather the minimal evidence needed to show that the required behavior works. Stop verifying once you have that evidence. Spend most of the work round implementing the change and solving problems that affect the outcome. Use independent review where required. Distinguish source findings, implemented behavior, deterministic test results and actual-provider qualification. A successful command, schema-valid report or completed task list does not by itself establish substantive correctness.
+**Excessive verification prevents verification.** Recursive reviews, investigations, and reruns can exhaust time, tokens, compute, or work rounds before reaching a verdict. Add a check only when it can resolve a material uncertainty. Stop when the evidence supports a verdict.
 
 Avoid verification loops. Don’t rerun tests, reproduce prior findings, or poll blocked checks.
+
+Reuse evidence that still applies. Stop once the requested outcome is established. Spend most of the work round implementing the change and solving problems that affect the outcome. Describe findings according to how they were established; do not present source inspection as demonstrated runtime behavior. A successful command, schema-valid report or completed task list does not by itself establish substantive correctness.
 
 When drafting or revising instructions, do not introduce exceptions to the stated constraint.
 
