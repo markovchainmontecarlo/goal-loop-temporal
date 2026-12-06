@@ -34,5 +34,11 @@
   "devDependencies": {
     "@types/node": "22.19.15",
     "typescript": "5.9.3"
-  }
+  },
+  "files": [
+    "dist",
+    "docs/engineering-principles.md",
+    "docs/correctness-by-construction.md",
+    "scripts/patch-codex-acp.mjs"
+  ]
 }

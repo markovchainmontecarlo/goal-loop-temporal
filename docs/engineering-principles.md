@@ -6,6 +6,8 @@ Portable guidance for designing, implementing and assessing work. Use these prin
 
 **Prefer correctness by construction.** Design interfaces, ownership boundaries and data representations that make invalid states and operations impossible. Eliminate unnecessary choices, duplicate state and competing owners rather than compensate for them with validation, instructions or tests. Keep validation at external boundaries and tests for behavior the design cannot guarantee.
 
+Read [Correctness by construction](correctness-by-construction.md) in full and apply its design guidance.
+
 Minimum Necessary Machinery defines a design objective.
 The objective is to minimize total system complexity and the code and mechanisms we must
 own and maintain, while fully preserving required behavior, safety, authority and evidence.
@@ -239,6 +241,8 @@ accepted limits remain controlling. Missing human-only access or an unresolved a
 must remain explicit; never invent capability, silently change the goal or repeat uncertain effects.
 
 ### Decision ownership and direct communication
+
+Construct each instruction so its intended action and scope are clear from the wording itself, with each sentence serving the requested outcome.
 
 Keep proposals and implementation within the requested outcome. Do not add adjacent features, configuration options, generalized tooling or hypothetical use cases unless they are necessary to complete it. Interpret a question as a request for analysis: do not assume its premise is endorsed or that it authorizes a change.
 
