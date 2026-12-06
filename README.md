@@ -10,9 +10,9 @@ For a credential-free demonstration, run `npm ci` followed by `npm run walkthrou
 
 ## How it works
 
-```
-assess ─▶ work ─▶ assess ─▶ work ─▶ assess ─▶ … ─▶ achieved | exhausted
-```
+![Goal Loop workflow with agent roles and conversation policies](docs/diagrams/goal-loop.svg)
+
+[Diagram source and regeneration](docs/diagrams/README.md)
 
 - A run has a **workspace** and usually a separate **target**. The workspace holds `GOAL.md` (fixed: the run is
   bound to its SHA-256 and restores it if edited), `HANDOFF.md` (working notes and, by default, the plan) and

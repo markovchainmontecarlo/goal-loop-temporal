@@ -1,0 +1,24 @@
+flowchart TD
+    start([Fixed Goal]) --> assess[Inspect current state]
+    assess --> check[Check independently]
+    check --> judge[Judge the evidence]
+    judge --> achieved{Achieved?}
+    achieved -->|Yes; effects settled| done([Achieved])
+    achieved -->|No| rounds{Rounds left?}
+    rounds -->|No| exhausted([Exhausted])
+    rounds -->|Yes| plan[Save plan<br/>and handoff]
+    plan --> dispatch[Dispatch worker]
+    dispatch --> work[Implement<br/>and check]
+    work -->|Report or incomplete-turn evidence| assess
+    classDef assessor fill:#b8d1fb,stroke:#4674bd,stroke-width:1.6px,color:#18345e;
+    classDef checker fill:#d7bdf4,stroke:#8a59bc,stroke-width:1.6px,color:#44265f;
+    classDef worker fill:#a9deca,stroke:#3d8b70,stroke-width:1.6px,color:#174b39;
+    classDef runtime fill:#f4f5f7,stroke:#8b95a3,stroke-width:1.6px,color:#303a49;
+    classDef decision fill:#f4f5f7,stroke:#8b95a3,stroke-width:1.4px,color:#303a49;
+    classDef terminal fill:#f4f5f7,stroke:#8b95a3,color:#303a49;
+    class assess,judge,plan assessor;
+    class work worker;
+    class check checker;
+    class dispatch runtime;
+    class achieved,rounds decision;
+    class start,done,exhausted terminal;

@@ -1,0 +1,54 @@
+{
+  "title": "Goal Loop",
+  "subtitle": "Control flow inside the diagram \u00b7 conversation identity outside the boxes",
+  "nodes": {
+    "assess": {
+      "badge": "CONTINUING",
+      "kind": "continuing",
+      "lines": [
+        "Main assessor",
+        "First turn starts fresh; later turns resume."
+      ]
+    },
+    "check": {
+      "badge": "PROVIDER-DEPENDENT",
+      "kind": "dependent",
+      "lines": [
+        "Independent checking subagent",
+        "Context policy depends on the provider."
+      ]
+    },
+    "judge": {
+      "badge": "CONTINUING",
+      "kind": "continuing",
+      "lines": [
+        "Main assessor \u00b7 same conversation",
+        "Owns the judgment; checks worker claims."
+      ]
+    },
+    "plan": {
+      "badge": "CONTINUING",
+      "kind": "continuing",
+      "lines": [
+        "Main assessor \u00b7 same conversation",
+        "Writes a usable plan before dispatch."
+      ]
+    },
+    "dispatch": {
+      "badge": "CODE",
+      "kind": "code",
+      "lines": [
+        "Temporal workflow",
+        "Consumes one round; no AI context."
+      ]
+    },
+    "work": {
+      "badge": "FRESH",
+      "kind": "fresh",
+      "lines": [
+        "Implementation worker",
+        "New conversation for every work round."
+      ]
+    }
+  }
+}
