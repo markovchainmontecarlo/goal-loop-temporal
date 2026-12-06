@@ -11,11 +11,11 @@
       ]
     },
     "check": {
-      "badge": "PROVIDER-DEPENDENT",
-      "kind": "dependent",
+      "badge": "FRESH",
+      "kind": "fresh",
       "lines": [
         "Independent checking subagent",
-        "Context policy depends on the provider."
+        "New agent invocation for the focused check."
       ]
     },
     "judge": {

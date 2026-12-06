@@ -53,7 +53,7 @@ try {
   // Nested SVG coordinates start at its viewBox origin, so the holder translation is left/top.
   originalHolder.setAttribute('transform',`translate(${left} ${top})`);
   const layer=el('g',{'data-layer':'external-annotations','font-family':'Arial, sans-serif'});outer.append(layer);
-  const colors={fresh:{fill:'#ffffff',stroke:'#8995a5',text:'#304158',symbol:'✦'},continuing:{fill:'#ffffff',stroke:'#8995a5',text:'#304158',symbol:'↩'},dependent:{fill:'#ffffff',stroke:'#8995a5',text:'#304158',symbol:'?'},code:{fill:'#ffffff',stroke:'#8995a5',text:'#304158',symbol:'⚙'}};
+  const colors={fresh:{fill:'#ffffff',stroke:'#8995a5',text:'#304158',symbol:'✦'},continuing:{fill:'#ffffff',stroke:'#8995a5',text:'#304158',symbol:'↩'},code:{fill:'#ffffff',stroke:'#8995a5',text:'#304158',symbol:'⚙'}};
   const obstacles=[...native.querySelectorAll('g.node,g.edgeLabel')].map(e=>{const b=e.getBBox(),m=native.getScreenCTM().inverse().multiply(e.getScreenCTM());const p=new DOMPoint(b.x,b.y).matrixTransform(m);return{x:p.x-vb.x,y:p.y-vb.y,w:b.width,h:b.height};});
   for(const edge of native.querySelectorAll('path.flowchart-link')){const m=native.getScreenCTM().inverse().multiply(edge.getScreenCTM());const length=edge.getTotalLength();for(let at=0;at<=length;at+=8){const p=edge.getPointAtLength(at).matrixTransform(m);obstacles.push({x:p.x-vb.x-2,y:p.y-vb.y-2,w:4,h:4});}}
   const placed=[];const overlaps=(a,b)=>a.x<b.x+b.w+5&&a.x+a.w+5>b.x&&a.y<b.y+b.h+5&&a.y+a.h+5>b.y;
@@ -80,11 +80,11 @@ try {
   const roles=[['#b8d1fb','#4674bd','Main assessor'],['#d7bdf4','#8a59bc','Independent checker'],['#a9deca','#3d8b70','Implementation worker'],['#f4f5f7','#8b95a3','Runtime / control flow']];
   layer.append(el('text',{x:30,y:92,'font-size':11,'font-weight':700,fill:'#617083'},'COLOR = WHO DOES THE WORK'));
   roles.forEach(([fill,stroke,label],i)=>{const x=30+i*240;layer.append(el('rect',{x,y:104,width:16,height:16,rx:3,fill,stroke}));layer.append(el('text',{x:x+24,y:117,'font-size':12,fill:'#304158'},label));});
-  layer.append(el('text',{x:30,y:145,'font-size':11,'font-weight':700,fill:'#617083'},'SYMBOL = CONVERSATION POLICY'));
-  const symbols=[['✦','Fresh conversation'],['↩','Continuing conversation'],['?','Provider-dependent context'],['⚙','Code; no conversation']];
+  layer.append(el('text',{x:30,y:145,'font-size':11,'font-weight':700,fill:'#617083'},'SYMBOL = AGENT LIFECYCLE'));
+  const symbols=[['✦','New agent invocation'],['↩','Continuing conversation'],['⚙','Code; no conversation']];
   symbols.forEach(([symbol,label],i)=>{const x=30+i*240;layer.append(el('text',{x,y:169,'font-size':17,fill:'#304158'},symbol));layer.append(el('text',{x:x+27,y:167,'font-size':12,fill:'#304158'},label));});
-  layer.append(el('text',{x:30,y:footerY,'font-size':11,fill:'#6c7888'},'Workers start fresh each round. Checker context depends on the provider. Blue steps share the main assessor.'));
-  layer.append(el('text',{x:30,y:footerY+20,'font-size':11,fill:'#6c7888'},'Normal path shown. Cancellation, provider waits and recovery branches are omitted.'));
+  layer.append(el('text',{x:30,y:footerY,'font-size':11,fill:'#6c7888'},'Each round invokes a new worker and checker. Blue steps share the main assessor conversation.'));
+  layer.append(el('text',{x:30,y:footerY+20,'font-size':11,fill:'#6c7888'},'Normal path shown. Cancellation, waits and recovery branches are omitted.'));
   layer.append(el('text',{x:30,y:footerY+40,'font-size':11,fill:'#6c7888'},'Continuing is the default policy; context reconstruction may replace saved conversation history.'));
   const intact=serialize(originalHolder.firstChild)===original;
   return {original,svg:serialize(outer),placements,originalViewBox,intact,width,height};
