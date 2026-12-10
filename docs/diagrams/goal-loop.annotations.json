@@ -15,7 +15,7 @@
       "kind": "fresh",
       "lines": [
         "Independent checking subagent",
-        "New agent invocation for the focused check."
+        "Fresh context; no assessor conversation."
       ]
     },
     "judge": {
@@ -23,7 +23,7 @@
       "kind": "continuing",
       "lines": [
         "Main assessor \u00b7 same conversation",
-        "Owns the judgment; checks worker claims."
+        "Judges evidence; directs remaining work."
       ]
     },
     "plan": {

@@ -1,7 +1,7 @@
 // Local Goal Loop regression checks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,readFileSync,existsSync} from 'node:fs';
+import {mkdtempSync,readFileSync,existsSync,realpathSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -43,7 +43,11 @@ test('assessor sessions carry the host tool surface, alias Bash to the host comm
  assert.match(command.description,/^Run a foreground command in the working directory\. Background tasks are unavailable/);assert.ok(createHostCommand);
  const principles=readFileSync(join(root,'docs/engineering-principles.md'),'utf8'),prompt=promptText(bodies[0]);
  assert.ok(prompt.startsWith('You are the independent assessment agent for one turn of a durable goal workflow.'));
- assert.ok(prompt.includes('## Engineering principles\n'+principles));assert.ok(prompt.includes('In the assignment you give the subagent, explicitly say: Perform verification yourself.'));
+ assert.ok(prompt.includes('## Engineering principles\n'+principles));assert.ok(prompt.includes('Start one checking subagent promptly, before investigating the implementation.'));
+ const {checkerPrompt}=await import(pathToFileURL(join(root,'src/goal-workflow-prompts.mjs')).href);
+ assert.ok(prompt.includes(checkerPrompt));assert.ok(prompt.includes('Do not fork or copy this conversation into it.'));
+ assert.ok(prompt.includes('Goal: '+join(realpathSync(run.prepared.workspace),'GOAL.md')));
+ assert.ok(prompt.includes('Working notes: '+join(realpathSync(run.prepared.workspace),'HANDOFF.md')));
  assert.ok(prompt.endsWith('Submission confirms storage only; final host validation and effect settlement still determine completion.'));
  // The aliased Bash call is a recorded host command effect with its result.
  const ledger=lines(join(first.evidence.directory,'observations.jsonl'));

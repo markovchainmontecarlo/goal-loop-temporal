@@ -13,6 +13,6 @@ node scripts/render-diagrams.mjs
 
 The diagram dependencies are separate from runtime dependencies. Commit the updated `goal-loop.svg` alongside source changes. The ignored `goal-loop.original.svg` is the untouched render retained for inspection.
 
-Blue identifies the main assessor; purple identifies the independent checker; green identifies the implementation worker; gray identifies runtime and control flow. Corner symbols indicate a new agent invocation, a continuing conversation or deterministic code. The new-agent symbol describes invocation identity; it does not assert that no history is supplied.
+Blue identifies the main assessor; purple identifies the independent checker; green identifies the implementation worker; gray identifies runtime and control flow. Corner symbols indicate a new agent invocation, a continuing conversation or deterministic code. The checker is instructed to start without the assessor’s conversation and to use its self-contained assignment. Invocation symbols describe the intended session policies; the diagram does not verify provider behavior.
 
 The diagram shows the default session policies and normal path. It omits operational recovery branches, waits and cancellation. It does not show a live execution.

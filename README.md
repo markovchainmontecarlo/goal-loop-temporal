@@ -22,10 +22,11 @@ For a credential-free demonstration, run `npm ci` followed by `npm run walkthrou
   instead (see [Setup](docs/SETUP.md#configuration)).
 - The run assesses first and after every work round, including the last one unless `bounds.assessAfterLastWork`
   is `false`. Work rounds default to 5 (`bounds.workRounds`); a work round is never retried.
-- **Assessor**: checks the current state itself, asks for a focused check from an in-session subagent on every
-  ordinary assessment, saves the plan, and decides `achieved` or `continue`. The provider decides what context
-  that subagent receives; observed Codex subagents forked the assessor's conversation. The assessor session
-  continues across assessments by default (`sessions.assess`).
+- **Assessor**: accounts for accomplished, unfinished and unproven work against the complete Goal, saves the
+  plan, and decides `achieved` or `continue`. It promptly assigns detailed verification to one checker,
+  instructed to start with fresh context without inheriting the assessor’s conversation. The checker examines
+  behavior, requirement coverage and test correctness, and obtains necessary execution evidence. The assessor
+  judges that evidence and settles uncertain effects. Its session continues by default (`sessions.assess`).
 - **Worker**: works toward the whole goal and reports its evidence, in a fresh session per work round by default
   (`sessions.work`).
 - Both roles use the selected provider's native tools plus the host tools `write_handoff` and `submit_report`.

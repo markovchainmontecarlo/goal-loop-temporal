@@ -72,6 +72,7 @@ for(const scenario of scenarios){
   }
   const prompts=bodies.map(promptText);
   for(const prompt of prompts)assert.doesNotMatch(prompt,/Goal Development|selected preparation stage|planned Direct Goal/,'plain-loop instructions do not promise unsupported stages');
+  if(scenario.name==='continuing-assessment')assert.match(prompts.at(-1),/Latest work round’s retained evidence: \/[^\n]+/,'completed worker evidence has an absolute path for the checker');
   if(scenario.name==='assessment-after-interrupted-work')assert.ok(prompts.some(text=>text.includes(uncertain.id)&&text.includes('Worker lost during work')));
   if(scenario.name==='work-with-messages')assert.ok(prompts.some(text=>text.includes(messages[0].text)));
   if(scenario.name==='final-assessment-with-archive')assert.ok(prompts.some(text=>text.includes(archive)&&text.includes('No work round remains')));

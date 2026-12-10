@@ -1,6 +1,6 @@
 flowchart TD
-    start([Fixed Goal]) --> assess[Inspect current state]
-    assess --> check[Check independently]
+    start([Fixed Goal]) --> assess[Orient and assign<br/>verification]
+    assess --> check[Verify requirements<br/>and tests]
     check --> judge[Judge the evidence]
     judge --> achieved{Achieved?}
     achieved -->|Yes; effects settled| done([Achieved])
