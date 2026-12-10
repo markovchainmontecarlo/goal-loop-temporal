@@ -18,7 +18,7 @@ export function readRunConfiguration(directory:string){
 /** A Worker on the resource-qualified queue. The client lets each turn forward messages accepted while it runs to the live session. */
 export async function createGoalWorker({connection,client,directory}:{connection:NativeConnection;client:Client;directory:string}){
  const {agentHost,goalHost,taskQueue}=readRunConfiguration(directory);
- const worker=await Worker.create({connection,taskQueue,workflowsPath:fileURLToPath(new URL('./goal-workflow.js',import.meta.url)),activities:createGoalWorkflowActivities(goalHost,agentHost,{client})});
+ const worker=await Worker.create({connection,namespace:client.options.namespace,taskQueue,workflowsPath:fileURLToPath(new URL('./goal-workflow.js',import.meta.url)),activities:createGoalWorkflowActivities(goalHost,agentHost,{client})});
  return {worker,taskQueue};
 }
 
@@ -31,7 +31,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  if(model)Object.assign(process.env,scriptedAccount(join(directory,'home'),model.url));
  const address=process.env.TEMPORAL_ADDRESS??'localhost:7233';
  const connection=await NativeConnection.connect({address}),clientConnection=await Connection.connect({address});
- const {worker,taskQueue}=await createGoalWorker({connection,client:new Client({connection:clientConnection}),directory});
+ const {worker,taskQueue}=await createGoalWorker({connection,client:new Client({connection:clientConnection,namespace:process.env.TEMPORAL_NAMESPACE??'default'}),directory});
  console.log(`Worker polling ${taskQueue} on ${address}. Stop with Ctrl-C.`);
  try{await worker.run();}finally{await clientConnection.close();await connection.close();await model?.close();}
 }

@@ -1,6 +1,6 @@
 {
-  "name": "goal-loop-temporal",
-  "version": "0.2.1",
+  "name": "goal-loop",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
   "description": "A fixed goal, an assessor and a worker over Claude or Codex ACP, run as a bounded Temporal work and assessment loop.",
