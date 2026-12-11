@@ -100,7 +100,7 @@ export async function runScenario(root,out,{turns,script,handoff,host,codex}){
 }
 
 const text=content=>typeof content==='string'?content:(content??[]).map(block=>block.type==='text'?block.text:'').join('');
-const marker=/You are the independent assessment agent|Work toward the confirmed goal/;
+const marker=/You are the independent assessment agent|Complete the full remaining assignment in the confirmed Goal/;
 /** The latest role prompt in a Messages request: the worker or assessor prompt text block the model saw for this turn. */
 export function promptText(body){
  const message=(body.messages??[]).findLast(row=>row.role==='user'&&marker.test(text(row.content)));

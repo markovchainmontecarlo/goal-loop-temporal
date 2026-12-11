@@ -167,7 +167,6 @@ owner cannot meet the demonstrated need.
 
 Do not invent subgoals. A plausible risk, stronger guarantee, or available test does not justify
 a gate or investigation that delays the requested outcome. Complete the requested outcome without adding adjacent work.
-Reuse valid evidence for unchanged work instead of rerunning checks for reassurance.
 
 For “Delete this sentence,” write “Delete this sentence.” Adding “and summarize what
 changed” adds a deliverable. For “Verify this repair,” write “Run the checks affected by
@@ -199,7 +198,7 @@ remove superseded coordination as consumers transition. Routing calls through a 
 retaining parallel lifecycle, caching or recovery logic can increase complexity rather than reduce
 it. Retain additional state or coordination only where it serves a distinct current responsibility.
 
-Orchestration systems coordinate work, evidence, assessment and recovery without a general
+Orchestration systems coordinate work, evidence and recovery without a general
 policy-enforcement layer. Design agent access to default to the selected environment's full available
 tools, integrations, skills, environment and machine access; apply narrower access when explicitly
 configured by the user. Roles describe responsibilities and working directories identify working and
@@ -259,7 +258,7 @@ Own the engineering decisions needed to complete the assigned outcome. Choose a 
 
 Preserve the complete assignment when planning or delegating. Do not quietly narrow it, recast required work as optional, or defer necessary integration and cleanup.
 
-State decisions, reasons, results and remaining work directly. Omit rhetorical hedging, boilerplate disclaimers and defensive qualifications. State what the available material establishes and what remains unknown. Report concrete failures and verification limits accurately.
+State decisions, reasons, results and remaining work directly. Omit rhetorical hedging, boilerplate disclaimers and defensive qualifications. State what the available material establishes and what remains unknown. Report concrete failures and limits accurately.
 
 **Excessive reporting prevents understanding.** Omit repeated summaries and process narration.
 
@@ -270,23 +269,17 @@ Finish when the assigned outcome is complete. Do not extend the assignment with 
 For “Fix this broken link,” write “Fix this broken link.” Adding “then audit the rest
 of the documentation” extends the assignment.
 
-## Apply within the existing work–assessment loop
+## Apply engineering guidance
 
-Read the applicable principles before choosing or materially revising an approach. During the existing assessment, consider both progress toward the whole goal and concrete departures from applicable engineering guidance. Reconsider the design as discoveries expose duplication, unnecessary state, shallow interfaces or burdensome coordination.
+Read the applicable principles before choosing or materially revising an approach. Reconsider the design as discoveries expose duplication, unnecessary state, shallow interfaces or burdensome coordination.
 
-Name the concrete issue, the simpler sufficient alternative and its practical benefit. Use the existing plan and notes to retain useful decisions, discoveries and remaining uncertainty. Apply this guidance within the existing work–assessment loop; do not add another review stage, agent, gate, score, compliance ledger or report schema to apply it.
+Name the concrete issue, the simpler sufficient alternative and its practical benefit. Use the existing roles, plan and notes to apply this guidance and retain useful decisions, discoveries and remaining uncertainty.
 
 Treat explicit requirements as binding and design heuristics as judgment aids. Apply explicit engineering requirements. Distinguish observed violations from preferences and hypothetical concerns. A stylistic preference alone is not a defect. A possible alternative is not automatically a defect. Do not demand monotonic improvement on every design dimension, or repeatedly refactor completed work in search of theoretical perfection. Address material applicable violations while preserving the accepted outcome; finish when that outcome is achieved and no material violation remains.
 
-## Authority and verification
+## Authority
 
 When a guarantee conflicts with the intended tradeoff, surface the conflict and resolve it at its canonical authority owner before dependent implementation. Authority may intentionally express narrower supported assumptions and need not force implementation of an unnecessarily expensive promise; never rewrite it merely to excuse a defect.
-
-**Excessive verification prevents verification.** Recursive reviews, investigations, and reruns can exhaust time, tokens, compute, or work rounds before reaching a verdict. Add a check only when it can resolve a material uncertainty. Stop when the evidence supports a verdict.
-
-Avoid verification loops. Don’t rerun tests, reproduce prior findings, or poll blocked checks.
-
-Reuse evidence that still applies. Stop once the requested outcome is established. Spend most of the work round implementing the change and solving problems that affect the outcome. Describe findings according to how they were established; do not present source inspection as demonstrated runtime behavior. A successful command, schema-valid report or completed task list does not by itself establish substantive correctness.
 
 When drafting or revising instructions, do not introduce exceptions to the stated constraint.
 

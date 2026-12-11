@@ -7,6 +7,7 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {homedir} from 'node:os';
+import {assessmentPrompt,workPrompt} from './goal-workflow-prompts.mjs';
 
 /** The credential-free account route. On an account profile the runtime removes API keys and base-URL overrides from the adapter's
  * environment, so the disposable HOME's Claude user settings point Claude Code at the scripted model, and a placeholder subscription
@@ -24,7 +25,7 @@ export function scriptedAccount(home,url){
 /** A shipped example script name (achieved, exhausted) or a script file path. */
 export const scriptPath=script=>/[\\/]|\.json$/.test(script)?resolve(script):fileURLToPath(new URL('../../examples/slugify/scripts/'+script+'.json',import.meta.url));
 
-const ROLE_MARKERS={assess:'You are the independent assessment agent for one turn of a durable goal workflow.',work:'Work toward the confirmed goal within the user\'s explicit constraints and execution limits.'};
+const ROLE_MARKERS={assess:assessmentPrompt.split('\n',1)[0],work:workPrompt.split('\n',1)[0]};
 const text=content=>typeof content==='string'?content:(content??[]).map(block=>block.type==='text'?block.text:'').join('');
 
 /** script: {assess:Step[][],work:Step[][]}; a Step is {tool,input} or {text}. A turn is the latest role prompt in the conversation, so a

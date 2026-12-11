@@ -74,6 +74,13 @@ for(const scenario of scenarios){
   for(const prompt of prompts)assert.doesNotMatch(prompt,/Goal Development|selected preparation stage|planned Direct Goal/,'plain-loop instructions do not promise unsupported stages');
   if(scenario.name==='continuing-assessment')assert.match(prompts.at(-1),/Latest work round’s retained evidence: \/[^\n]+/,'completed worker evidence has an absolute path for the checker');
   if(scenario.name==='assessment-after-interrupted-work')assert.ok(prompts.some(text=>text.includes(uncertain.id)&&text.includes('Worker lost during work')));
+  if(scenario.turns[0].request.role==='work'){
+   const prompt=prompts[0];
+   assert.match(prompt,/## Current assignment\nImplement slugify\./);
+   assert.ok(!prompt.includes(priorAssessment.progress),'the assignment omits internal assessment commentary');
+   assert.doesNotMatch(prompt,/Use focused checks|Verify the completed result|later verification stage|the assessor/i);
+   assert.match(prompt,/Continue working to advance any remaining requirement\. Submit your report when the assignment is complete\.\nSubmit the required report/);
+  }
   if(scenario.name==='work-with-messages')assert.ok(prompts.some(text=>text.includes(messages[0].text)));
   if(scenario.name==='final-assessment-with-archive')assert.ok(prompts.some(text=>text.includes(archive)&&text.includes('No work round remains')));
  });
@@ -92,6 +99,6 @@ for(const scenario of codexScenarios){
   const prompt=bodies[0].input.at(-1).content[0].text;
   const sent=acp.find(row=>row.message?.method==='session/prompt').message.params.prompt[0].text;
   assert.equal(prompt,sent,'complete prompt reaches selected provider');
-  assert.ok(prompt.startsWith(scenario.turns[0].request.role==='assess'?'You are the independent assessment agent':'Work toward the confirmed goal'));
+  assert.ok(prompt.startsWith(scenario.turns[0].request.role==='assess'?'You are the independent assessment agent':'Complete the full remaining assignment in the confirmed Goal'));
  });
 }

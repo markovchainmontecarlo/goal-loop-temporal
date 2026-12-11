@@ -43,7 +43,7 @@ test('assessor sessions carry the host tool surface, alias Bash to the host comm
  assert.match(command.description,/^Run a foreground command in the working directory\. Background tasks are unavailable/);assert.ok(createHostCommand);
  const principles=readFileSync(join(root,'docs/engineering-principles.md'),'utf8'),prompt=promptText(bodies[0]);
  assert.ok(prompt.startsWith('You are the independent assessment agent for one turn of a durable goal workflow.'));
- assert.ok(prompt.includes('## Engineering principles\n'+principles));assert.ok(prompt.includes('Start one checking subagent promptly, before investigating the implementation.'));
+ assert.ok(prompt.includes('## Engineering principles\n'+principles));assert.ok(prompt.includes('Establish what remains across the whole outcome using the current state and applicable prior evidence. Start one checker in a fresh context window'));
  const {checkerPrompt}=await import(pathToFileURL(join(root,'src/goal-workflow-prompts.mjs')).href);
  assert.ok(prompt.includes(checkerPrompt));assert.ok(prompt.includes('Do not fork or copy this conversation into it.'));
  assert.ok(prompt.includes('Goal: '+join(realpathSync(run.prepared.workspace),'GOAL.md')));

@@ -23,7 +23,7 @@ The worker SHALL perform its assignment itself without delegating it to other wo
 
 #### Scenario: Direct work has remaining requirements
 - **WHEN** a direct worker completes part of the goal while required goal work remains
-- **THEN** maintained instructions require continuing to perform and verify remaining goal work until completion or an actual supplied execution limit, cancellation or unavailable capability prevents completion; independent assessment retains achievement judgment.
+- **THEN** the worker completes the full remaining assignment. The assessor determines whether the result satisfies the confirmed Goal.
 
 #### Scenario: Authorized verification of a workflow product
 - **WHEN** an accepted product test executes native test Workflows or controlled test agents within already admitted verification effects
