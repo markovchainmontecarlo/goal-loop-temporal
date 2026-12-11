@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Current architecture contract for assessment owns achievement in goal-workflows. This topic owns the requirements and scenarios below; related areas retain their own contracts.
+Define who directs work and decides achievement against the confirmed Goal.
 
 ## Requirements
 
@@ -12,6 +12,20 @@ The Workflow SHALL assess before working and after each working turn. Only an ad
 #### Scenario: Checklist is complete but goal is unmet
 - **WHEN** the assessment identifies unmet goal evidence despite completed tasks
 - **THEN** the Workflow continues or reports the actual blocker instead of declaring achievement.
+
+### Requirement: Whole-goal assessment directs work
+Assessment instructions SHALL begin from the confirmed Goal and the state of its complete outcome. The assessor SHALL use the latest work, checker findings and applicable retained evidence to update its judgment of what remains. When directing another worker, it SHALL assign the full remaining outcome, including relevant repairs and the priorities and dependencies that determine their order.
+
+#### Scenario: Recent work addresses one part of the Goal
+- **WHEN** a worker reports progress on one part while other Goal requirements remain
+- **THEN** the assessor assigns the complete remaining outcome and prioritizes findings alongside the other requirements.
+
+### Requirement: Focused checker provides evidence
+The assessor instructions SHALL direct one fresh-context checker to answer questions that affect achievement or the order of work. The checker receives a self-contained assignment with relevant Goal requirements, claims and evidence locations. The checker instructions SHALL direct the checker to examine behavior and report concrete evidence and missing proof. The main assessor SHALL reconcile that evidence against the whole Goal and own the next assignment and achievement decision.
+
+#### Scenario: Checker confirms the latest repair
+- **WHEN** a checker establishes that its assigned repair satisfies the relevant requirement
+- **THEN** the assessor closes that gap and evaluates the remaining requirements before declaring achievement.
 
 ## Evidence
 

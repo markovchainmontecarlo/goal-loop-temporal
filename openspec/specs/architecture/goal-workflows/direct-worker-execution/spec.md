@@ -7,7 +7,7 @@ Keep the general Goal worker responsible for performing its assignment, with the
 ## Requirements
 
 ### Requirement: Direct worker execution
-The worker SHALL perform its assignment itself without delegating it to other workflows, selecting capability packages or changing the preselected execution arrangement. Authorized product verification SHALL remain ordinary work, including execution of the product's test Workflows within admitted effects. Hosts SHALL supply no tool that launches Workflows or execution arrangements. Instructions SHALL preserve whole-goal work scope.
+The worker SHALL perform its assignment itself without delegating it to other workflows, selecting capability packages or changing the preselected execution arrangement. Tests and other deliverables explicitly assigned by the confirmed Goal SHALL be part of the worker's work, including authorized execution of product test Workflows. Hosts SHALL supply no tool that launches Workflows or execution arrangements. Instructions SHALL preserve whole-goal work scope.
 
 #### Scenario: Work suggests another executor
 - **WHEN** work needs an execution arrangement unavailable in the selected direct workflow
@@ -20,10 +20,6 @@ The worker SHALL perform its assignment itself without delegating it to other wo
 #### Scenario: Native in-session subagent
 - **WHEN** the selected provider offers an in-session subagent
 - **THEN** the worker may use it as part of its own session, while the host still supplies no workflow-launching tool.
-
-#### Scenario: Direct work has remaining requirements
-- **WHEN** a direct worker completes part of the goal while required goal work remains
-- **THEN** the worker completes the full remaining assignment. The assessor determines whether the result satisfies the confirmed Goal.
 
 #### Scenario: Authorized verification of a workflow product
 - **WHEN** an accepted product test executes native test Workflows or controlled test agents within already admitted verification effects

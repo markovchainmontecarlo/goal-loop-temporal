@@ -8,7 +8,7 @@ Current experience contract for acceptance-linked adaptive progress instructions
 
 ### Requirement: Acceptance-linked adaptive progress instructions
 
-Maintained goal prompts SHALL require continuing work to name an unmet goal requirement or binding constraint, its observed gap and concrete remaining work and evidence needed for completion. They SHALL direct autonomous handling of ordinary repairable in-scope defects, diagnosis and redirection of ineffective repeated assignments, and useful work or awaiting the existing completion owner instead of status-only turn loops. These SHALL be prompt obligations, not structural proof of judgment.
+Maintained assessment instructions SHALL require a continuing assessment to identify unmet goal requirements or binding constraints, their observed gaps, and the work needed for completion. They SHALL direct autonomous handling of ordinary repairable in-scope defects, diagnosis and redirection of ineffective repeated assignments, and useful work or awaiting the existing completion owner instead of status-only turn loops. These SHALL be prompt obligations, not structural proof of judgment.
 
 #### Scenario: Repairable check failure
 
@@ -51,11 +51,30 @@ Assessment instructions SHALL compare the fixed goal with current observations, 
 - **THEN** it reports the baseline gap without inventing earlier progress.
 
 ### Requirement: Work-focused execution instructions
-Worker-facing instructions SHALL focus on completing the full assigned outcome, applicable requirements, tools and evidence. Generated worker instructions SHALL omit other-worker assignments, future rounds and scheduling budgets. Actual execution limits and cancellation SHALL remain binding. Assessor and reviewer instructions MAY retain orchestration context needed for their responsibilities.
+The worker prompt SHALL open with the full remaining assignment as its objective. It SHALL present the confirmed Goal and saved working context with the current assignment taken from the assessment report's `nextWork`. The full assessment report, other roles' assignments, future rounds and scheduling budgets SHALL remain outside the generated worker instructions. Worker-facing language SHALL address the work directly and keep generic verification directions in assessment and checker instructions. It SHALL direct the worker to submit its report when the assignment is complete. Native execution limits and cancellation SHALL remain binding.
 
 #### Scenario: Substantial unfinished assignment
-- **WHEN** assigned work remains and tools can advance it
-- **THEN** the worker is instructed to continue to completion rather than infer an effort budget from repair or scheduling stages.
+- **WHEN** the worker completes an intermediate part of its assignment
+- **THEN** the prompt directs it to continue the remaining work and submit its report at completion.
+
+#### Scenario: A problem affects one part of the assignment
+- **WHEN** an approach to a requirement fails
+- **THEN** the prompt directs the worker to try supported alternatives and advance the other requirements.
+
+#### Scenario: Assessment produces a repair priority
+- **WHEN** the preceding assessment supplies a direct assignment in `nextWork` with a repair priority
+- **THEN** the worker receives that assignment alongside the confirmed Goal and plan. The generated prompt keeps the repair within the full remaining work.
+
+#### Scenario: Goal explicitly assigns a test deliverable
+- **WHEN** the confirmed Goal asks the worker to produce tests or check results
+- **THEN** the Goal supplies that work in the assignment, and assessment judges whether the delivered result meets the Goal.
+
+### Requirement: Focused checker instructions
+Checker-facing instructions SHALL address the assigned verification questions and relevant Goal requirements directly. They SHALL ask for the observed behavior, the evidence that distinguishes it from plausible incorrect behavior, and any missing proof.
+
+#### Scenario: Checker examines an implementation test
+- **WHEN** the checker uses a test as evidence for an assigned requirement
+- **THEN** the instructions require the checker to inspect whether its setup reaches the requested behavior and whether its assertions would fail for a plausible incorrect implementation.
 
 ## Evidence
 
@@ -67,3 +86,4 @@ establish a current passing run or live-provider qualification.
 - [Role instructions](../../../../../src/goal-workflow-prompts.mjs)
 - [Workflow routing checks](../../../../../test/routing.test.mjs)
 - [Controlled turn checks](../../../../../test/acp.test.mjs)
+- [Assembled prompt checks](../../../../../test/turn-contract.test.mjs)
